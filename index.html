@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NewOpening Radar — US Ho.Re.Ca. Pre-Opening Leads</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F172A'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2394A3B8' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Cpath d='M16 16l7-7' stroke='%2360A5FA' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <meta name="description" content="Real-time B2B radar of new restaurant & bar liquor and hospitality license filings across major US metro areas, with filters, local CRM tags, and CSV export." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" opacity="0.3" />
+              <circle cx="12" cy="12" r="5" opacity="0.6" />
+              <path d="M12 12l5-5" />
+              <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">NewOpening Radar</h1>
+            <p class="brand-subtitle">Pre-opening Ho.Re.Ca. intelligence · US license filings</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="feed-source-badge" class="source-pill" title="Live data feed connection status">
+            <span class="source-dot" aria-hidden="true"></span>
+            <span id="feed-source-text">Connecting to US feeds...</span>
+          </span>
+
+          <div class="plan-switcher" role="group" aria-label="Plan tier">
+            <button type="button" id="btn-plan-free" class="plan-btn" aria-pressed="false">Free (15)</button>
+            <button type="button" id="btn-plan-pro" class="plan-btn is-active" aria-pressed="true">Pro Demo</button>
+          </div>
+
+          <button type="button" id="btn-refresh" class="btn btn-secondary" title="Refresh data from live US feeds">
+            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Top Bar KPI (3 Synthetic Cards) -->
+      <section class="kpi-grid" aria-label="Key metrics">
+        <article class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">New openings detected</span>
+            <span class="kpi-icon kpi-icon-blue" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value-row">
+            <strong id="kpi-total-openings" class="kpi-value">—</strong>
+            <span id="kpi-filtered-note" class="kpi-delta">Loading...</span>
+          </div>
+          <p id="kpi-status-breakdown" class="kpi-subtext">Scanning recent filings...</p>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Cities covered</span>
+            <span class="kpi-icon kpi-icon-emerald" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value-row">
+            <strong id="kpi-cities-count" class="kpi-value">—</strong>
+            <span id="kpi-metros-badge" class="kpi-delta">9 US metros</span>
+          </div>
+          <p class="kpi-subtext">NY · PA · CA · TX · FL · AZ · IL (PourWire + Philadelphia L&amp;I)</p>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Last data refresh</span>
+            <span class="kpi-icon kpi-icon-amber" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value-row">
+            <strong id="kpi-last-updated" class="kpi-value kpi-value-sm">—</strong>
+            <span id="kpi-latest-filing" class="kpi-delta">Live Feeds</span>
+          </div>
+          <p id="kpi-crm-summary" class="kpi-subtext">0 Contacted · 0 Interested saved locally</p>
+        </article>
+      </section>
+
+      <!-- Free Preview Notice Banner (visible only in Free mode) -->
+      <aside id="free-tier-banner" class="tier-banner" hidden>
+        <div class="tier-banner-copy">
+          <strong>Free Preview Mode active:</strong>
+          showing the latest 15 venues with CSV export capped at 15 rows. Upgrade to Pro for full history access and weekly email alerts.
+        </div>
+        <button type="button" id="btn-unlock-pro" class="btn btn-pro">Unlock Pro Demo</button>
+      </aside>
+
+      <!-- Sticky Filter Bar -->
+      <section class="filter-bar" aria-label="Lead search and filters">
+        <div class="filter-controls">
+          <div class="search-field">
+            <label for="filter-search" class="sr-only">Search venue name, street, city, or owner</label>
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              id="filter-search"
+              type="search"
+              placeholder="Search venue, legal name, owner, or street..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="select-field">
+            <label for="filter-metro" class="sr-only">City / Metro Area</label>
+            <select id="filter-metro">
+              <option value="all">All cities / metro areas</option>
+            </select>
+          </div>
+
+          <div class="select-field">
+            <label for="filter-license" class="sr-only">License Type</label>
+            <select id="filter-license">
+              <option value="all">All license types</option>
+            </select>
+          </div>
+
+          <div class="select-field">
+            <label for="filter-crm" class="sr-only">CRM Status</label>
+            <select id="filter-crm">
+              <option value="all">CRM Pipeline: All</option>
+              <option value="interested">Interested only</option>
+              <option value="contacted">Contacted only</option>
+              <option value="unworked">Not worked yet</option>
+            </select>
+          </div>
+
+          <button type="button" id="btn-reset-filters" class="btn btn-ghost" hidden>
+            Reset filters
+          </button>
+        </div>
+
+        <div class="filter-primary-action">
+          <button type="button" id="btn-export-csv" class="btn btn-primary" disabled>
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+            <span id="export-btn-label">Export Leads to CSV</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Filter Summary & Quick Status Pills -->
+      <div class="toolbar-meta">
+        <div class="status-pills" role="group" aria-label="Quick license status filter">
+          <button type="button" class="pill-filter is-active" data-status-filter="all" aria-pressed="true">All statuses</button>
+          <button type="button" class="pill-filter" data-status-filter="new" aria-pressed="false">New Filing</button>
+          <button type="button" class="pill-filter" data-status-filter="in_buildout" aria-pressed="false">In Buildout</button>
+          <button type="button" class="pill-filter" data-status-filter="approved" aria-pressed="false">Approved</button>
+        </div>
+        <p id="results-counter" class="results-counter" aria-live="polite">Loading leads...</p>
+      </div>
+
+      <!-- Accessible Screen Reader Status for Sort -->
+      <div id="table-sort-status" class="sr-only" role="status" aria-live="polite"></div>
+
+      <!-- Lead Table Container -->
+      <section class="table-card" aria-label="New opening leads table">
+        <div tabindex="0" role="region" aria-labelledby="leads-table-caption" class="table-wrapper">
+          <table id="leads-table">
+            <caption id="leads-table-caption" class="sr-only">
+              New restaurant and bar license filings across major US metro areas
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" data-sort-key="businessName">
+                  <button type="button" class="sort-btn" data-sort-btn="businessName" aria-description="Sortable">
+                    <span>Venue Name</span>
+                    <span class="sort-indicator" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" data-sort-key="city">
+                  <button type="button" class="sort-btn" data-sort-btn="city" aria-description="Sortable">
+                    <span>Address &amp; City</span>
+                    <span class="sort-indicator" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" data-sort-key="licenseType">
+                  <button type="button" class="sort-btn" data-sort-btn="licenseType" aria-description="Sortable">
+                    <span>License Type</span>
+                    <span class="sort-indicator" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" data-sort-key="filingDate" aria-sort="descending">
+                  <button type="button" class="sort-btn" data-sort-btn="filingDate" aria-description="Sortable">
+                    <span>Filing Date</span>
+                    <span class="sort-indicator" aria-hidden="true"></span>
+                  </button>
+                </th>
+                <th scope="col" class="col-actions">Quick Actions</th>
+              </tr>
+            </thead>
+            <tbody id="leads-tbody">
+              <!-- Populated dynamically by src/app.js -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state" hidden>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <h2>No venues match your current filters</h2>
+          <p>Try removing a filter or broadening your search query.</p>
+          <button type="button" id="btn-empty-reset" class="btn btn-secondary">Reset all filters</button>
+        </div>
+
+        <!-- Pagination Footer -->
+        <nav id="pagination-bar" class="pagination-bar" aria-label="Table pagination">
+          <span id="pagination-info" class="pagination-info">—</span>
+          <div class="pagination-controls">
+            <button type="button" id="btn-prev-page" class="btn btn-secondary btn-sm">Previous</button>
+            <div id="pagination-pages" class="pagination-pages"></div>
+            <button type="button" id="btn-next-page" class="btn btn-secondary btn-sm">Next</button>
+          </div>
+        </nav>
+      </section>
+
+      <!-- Footer Attribution -->
+      <footer class="app-footer">
+        <p>
+          Public data provided by
+          <a href="https://pourwire.com/?utm_source=newopening-radar" target="_blank" rel="noopener noreferrer">PourWire (pourwire.com)</a>
+          (CC BY 4.0) and
+          <a href="https://opendataphilly.org/datasets/licenses-and-inspections-business-licenses/" target="_blank" rel="noopener noreferrer">City of Philadelphia L&amp;I (OpenDataPhilly)</a>.
+        </p>
+        <p>CRM status saved locally in your browser (<code>localStorage</code>) · Zero third-party tracking.</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Native Modal Detail Drawer (Modern Web Guidance <dialog>) -->
+  <dialog id="lead-drawer" closedby="any" aria-labelledby="drawer-title">
+    <div class="drawer-shell">
+      <header class="drawer-header">
+        <div class="drawer-title-group">
+          <div class="drawer-badges" id="drawer-badges"></div>
+          <h1 id="drawer-title" class="drawer-title">Venue Details</h1>
+          <p id="drawer-legal-name" class="drawer-legal"></p>
+        </div>
+        <button type="button" id="btn-close-drawer" class="icon-btn" aria-label="Close detail panel" autofocus>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="drawer-body">
+        <!-- CRM Status & Quick Links -->
+        <section class="drawer-section">
+          <h2 class="drawer-section-title">Actions &amp; CRM Pipeline</h2>
+          <div class="drawer-crm-actions">
+            <button type="button" id="drawer-btn-interesting" class="crm-toggle-btn" data-crm-action="interested">
+              <span aria-hidden="true">★</span> Mark Interested
+            </button>
+            <button type="button" id="drawer-btn-contacted" class="crm-toggle-btn" data-crm-action="contacted">
+              <span aria-hidden="true">✓</span> Mark Contacted
+            </button>
+          </div>
+
+          <div class="drawer-external-links">
+            <a id="drawer-link-maps" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+              <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              Open in Google Maps
+            </a>
+            <a id="drawer-link-google" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+              <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              Search Owner / Website
+            </a>
+            <a id="drawer-link-pourwire" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+              PourWire Record ↗
+            </a>
+          </div>
+
+          <div class="drawer-note-box">
+            <label for="drawer-note-input" class="field-label">Sales note (saved locally)</label>
+            <textarea id="drawer-note-input" rows="2" placeholder="e.g. Requested craft beer catalog, follow up Thursday morning..."></textarea>
+          </div>
+        </section>
+
+        <!-- Key Structured Facts -->
+        <section class="drawer-section">
+          <h2 class="drawer-section-title">License &amp; Location Details</h2>
+          <dl id="drawer-facts" class="facts-grid"></dl>
+        </section>
+
+        <!-- Pre-filled Cold Email / Call Script -->
+        <section class="drawer-section">
+          <div class="drawer-section-header">
+            <h2 class="drawer-section-title">Cold Outreach Templates</h2>
+            <div class="lang-toggle" role="group" aria-label="Template tone">
+              <button type="button" class="lang-btn is-active" data-tpl-tone="standard" aria-pressed="true">Standard</button>
+              <button type="button" class="lang-btn" data-tpl-tone="concise" aria-pressed="false">Short</button>
+            </div>
+          </div>
+
+          <div class="template-tabs" role="tablist" aria-label="Template type">
+            <button type="button" role="tab" id="tab-email" class="tab-btn is-active" data-tpl-type="email" aria-selected="true">Cold Email</button>
+            <button type="button" role="tab" id="tab-call" class="tab-btn" data-tpl-type="call" aria-selected="false">Call Script</button>
+          </div>
+
+          <div id="template-subject-wrap" class="template-subject">
+            <span class="subject-label">Subject:</span>
+            <code id="template-subject-text"></code>
+          </div>
+
+          <textarea id="template-body-text" class="template-textarea" rows="8" readonly aria-label="Pre-filled outreach template"></textarea>
+
+          <div class="template-actions">
+            <button type="button" id="btn-copy-template" class="btn btn-primary btn-sm">Copy text</button>
+            <a id="btn-mailto-template" href="#" class="btn btn-secondary btn-sm">Open email client</a>
+          </div>
+        </section>
+
+        <!-- Raw Metadata -->
+        <section class="drawer-section">
+          <details class="raw-metadata-details" open>
+            <summary class="drawer-section-title">Raw License Metadata (JSON)</summary>
+            <pre id="drawer-raw-json" class="raw-json-block"></pre>
+          </details>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Feedback Container -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

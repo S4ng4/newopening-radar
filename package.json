@@ -1,0 +1,11 @@
+{
+  "name": "newopening-radar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "B2B Ho.Re.Ca. pre-opening radar powered by PourWire US liquor license applications",
+  "scripts": {
+    "test": "node --test tests/radar.test.mjs",
+    "digest": "node scripts/weekly-digest.mjs"
+  }
+}
