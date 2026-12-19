@@ -536,3 +536,51 @@ test('Multi-tenant saved territory alerts persist per workspace, remain isolated
   const afterDel = deleteTerritoryAlert(saved[0].id, mockStorage, DEFAULT_TENANT_ID);
   assert.equal(afterDel.length, 0);
 });
+
+test('SaaS foundation config guards and Supabase SQL schema enforce RLS, category exclusivity, and masked public samples', async () => {
+  const { readFileSync } = await import('node:fs');
+  const {
+    APP_CONFIG,
+    PLAN_TIERS,
+    VENDOR_CATEGORIES,
+    isStripeConfigured,
+    isSupabaseConfigured,
+  } = await import('../src/config.js');
+
+  // Default placeholders must evaluate as unconfigured until real credentials/links are supplied
+  assert.equal(isSupabaseConfigured(APP_CONFIG), false);
+  assert.equal(isStripeConfigured(APP_CONFIG), false);
+  assert.equal(
+    isSupabaseConfigured({
+      supabaseUrl: 'https://abcdef123456.supabase.co',
+      supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.valid_anon_key_example',
+    }),
+    true
+  );
+  assert.equal(
+    isStripeConfigured({
+      stripe: {
+        pilotPaymentLink: 'https://buy.stripe.com/live_pilot_99',
+        exclusivePaymentLink: 'https://buy.stripe.com/live_exclusive_199',
+      },
+    }),
+    true
+  );
+  assert.equal(PLAN_TIERS.pilot.monthlyUsd, 99);
+  assert.equal(PLAN_TIERS.exclusive.monthlyUsd, 199);
+  assert.equal(PLAN_TIERS.exclusive.isExclusive, true);
+  assert.ok(VENDOR_CATEGORIES.some((c) => c.id === 'pos'));
+
+  // Verify supabase/schema.sql contains mandatory security & exclusivity guarantees
+  const sql = readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.source_records/i);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.commercial_leads/i);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.customers/i);
+  assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_unique_active_exclusive_per_metro_category/i);
+  assert.match(sql, /ON public\.customers \(metro, vendor_category\)/i);
+  assert.match(sql, /ALTER TABLE public\.commercial_leads ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /ALTER TABLE public\.customers ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /REVOKE ALL ON public\.commercial_leads FROM anon/i);
+  assert.match(sql, /CREATE OR REPLACE VIEW public\.public_sample_leads AS/i);
+  assert.match(sql, /GRANT SELECT ON public\.public_sample_leads TO anon, authenticated/i);
+});

@@ -17,6 +17,7 @@ See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for the data governance mod
 - [`src/auth.js`](./src/auth.js) — SHA-256 Pro Demo password gate (defaults to `Free (15)` preview mode until unlocked).
 - [`src/csv.js`](./src/csv.js) — RFC 4180 CSV exporter (`new-openings-YYYY-MM-DD.csv`) including coordinates, geo precision, inferred scores, data quality, provenance timestamps, and active CRM pipeline metadata.
 - [`src/api.js`](./src/api.js) & [`src/adapter.js`](./src/adapter.js) — Parallel multi-metro ingestion from PourWire (8 US metros) and City of Philadelphia L&I (OpenDataPhilly with parcel geometry), with `sessionStorage` caching and bundled snapshot fallback.
+- [`supabase/schema.sql`](./supabase/schema.sql), [`src/config.js`](./src/config.js), [`docs/MIGRATION-SAAS.md`](./docs/MIGRATION-SAAS.md) & [`AGENTS.md`](./AGENTS.md) — **Milestone 2 SaaS Foundation**: PostgreSQL/Supabase schema with metro-scoped RLS, database-enforced category exclusivity (`1` exclusive vendor per `(metro, vendor_category)`), masked 15-row public showcase view (`public_sample_leads`), client Supabase/Stripe placeholders, and complete SaaS migration runbook.
 
 ## Local Development & Tests
 
