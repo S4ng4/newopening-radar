@@ -1,10 +1,13 @@
-name: Weekly Ho.Re.Ca. New Openings Digest
+name: Weekly Ho.Re.Ca. New Openings Digest & 7-Day Landing Demo Refresh
 
 on:
   schedule:
-    # Every Monday at 08:00 UTC
+    # Every Monday at 08:00 UTC (7-day cadence)
     - cron: '0 8 * * 1'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   digest:
@@ -17,6 +20,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Refresh 7-day landing demo (3 openings per city)
+        run: node scripts/refresh-landing-demo.mjs
+
+      - name: Commit refreshed weekly demo if changed
+        run: |
+          if ! git diff --quiet assets/landing/weekly-demo.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/landing/weekly-demo.json
+            git commit -m "chore: refresh 7-day landing page demo openings (3 per city)"
+            git push
+          fi
 
       - name: Generate weekly openings digest
         run: node scripts/weekly-digest.mjs > weekly-digest.md

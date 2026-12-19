@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0B1220" />
+  <title>New Opening Radar — See what’s opening. Before everyone else.</title>
+  <meta name="description" content="Signal Intelligence for B2B hospitality pre-opening discovery: traceable US license & permit filings, deterministic lead scoring, territory maps, and weekly updated city previews." />
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="./assets/brand/app-icon-dark.svg" />
+  <meta property="og:title" content="New Opening Radar — See what’s opening. Before everyone else." />
+  <meta property="og:description" content="Discover. Analyze. Act. Track public hospitality filings, explore 3 weekly openings per US city, and close suppliers earlier." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./assets/brand/og-card.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="New Opening Radar — Signal Intelligence" />
+  <meta name="twitter:description" content="See what’s opening. Before everyone else." />
+  <meta name="twitter:image" content="./assets/brand/og-card.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./landing.css" />
+</head>
+<body>
+  <!-- 2026 Native Scroll Progress Indicator -->
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Sticky Glass Navigation with Official Signal Sweep Brand Lockup -->
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="#" aria-label="New Opening Radar home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <path d="M16 4.5A11.5 11.5 0 1 0 26.8 19.9" stroke="#F4F7FC" stroke-width="2" stroke-linecap="round" opacity="0.92" />
+            <path d="M16 8.3A7.7 7.7 0 1 0 23.2 18.6" stroke="#F4F7FC" stroke-width="1.9" stroke-linecap="round" opacity="0.72" />
+            <path d="M16 12.1A3.9 3.9 0 1 0 19.7 17.3" stroke="#F4F7FC" stroke-width="1.8" stroke-linecap="round" opacity="0.58" />
+            <path d="M16 16L23.5 9.2A10.2 10.2 0 0 1 26.1 15.6L16 16Z" fill="#C7F36B" />
+            <circle class="brand-signal-dot" cx="16" cy="16" r="2.2" fill="#C7F36B" />
+          </svg>
+        </span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-wordmark">
+          <span class="brand-name">NEW OPENING <em>RADAR</em></span>
+          <span class="brand-tag">Signal Intelligence</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#live-demo">Weekly Demo</a>
+        <a href="#intelligence">Intelligence</a>
+        <a href="#how-it-works">Workflow</a>
+        <a href="#plans">Plans</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="#live-demo">3-per-City Demo</a>
+        <a class="btn btn-primary btn-sm" href="./index.html">Open Radar App <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="container hero">
+      <div class="hero-copy">
+        <div class="eyebrow">Signal Intelligence · US Hospitality</div>
+        <h1>See what’s<br />opening. <span class="accent">Before</span><br />everyone else.</h1>
+        <p class="hero-lead">
+          Transform public liquor and business license filings into scored, deduplicated B2B leads. Reach independent restaurants and bars during buildout—weeks before competitors know they exist.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#live-demo">Explore Weekly Demo <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="./index.html">Launch Full Radar App <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <p class="hero-micro">Built for POS dealers, beverage distributors, coffee roasters, foodservice &amp; hospitality sales teams.</p>
+
+        <div class="trust-row">
+          <span class="trust-item"><span class="trust-check">✓</span> Traceable public records</span>
+          <span class="trust-item"><span class="trust-check">✓</span> 9 US metro feeds + exact Philly parcels</span>
+          <span class="trust-item"><span class="trust-check">✓</span> Demo auto-refreshed every 7 days</span>
+        </div>
+      </div>
+
+      <!-- Spatial Glass Viewport with Real Architectural Photography + Subtle Radar Sweep -->
+      <div class="hero-stage" aria-label="Visual preview of New Opening Radar hospitality monitoring">
+        <div class="hero-stage-glow" aria-hidden="true"></div>
+        <div class="hero-viewport">
+          <div class="hero-media">
+            <picture>
+              <source srcset="./assets/landing/hospitality-buildout.webp" type="image/webp" />
+              <img
+                src="./assets/landing/hospitality-buildout.jpg"
+                alt="Independent restaurant and cocktail bar preparing for grand opening at twilight"
+                width="1400"
+                height="787"
+                fetchpriority="high"
+                decoding="async"
+              />
+            </picture>
+            <div class="hero-media-scrim" aria-hidden="true"></div>
+
+            <div class="hero-radar-overlay" aria-hidden="true">
+              <div class="hero-radar-beam"></div>
+              <span class="hero-radar-core"></span>
+            </div>
+
+            <div class="hero-hud-top">
+              <span class="hud-pill"><span class="hud-dot"></span> LIVE FILINGS · 9 US METROS</span>
+              <span class="hud-pill hud-pill-lime">WEEKLY DEMO · 7-DAY CYCLE</span>
+            </div>
+
+            <div class="hero-signal-card">
+              <div class="hero-signal-copy">
+                <strong>Pre-Opening Signal Detected · Exact Parcel Geometry</strong>
+                <span>Philadelphia L&amp;I + PourWire · Deduplicated &amp; Evidence-Scored</span>
+              </div>
+              <span class="hero-signal-badge">SCORE 86 · HOT</span>
+            </div>
+          </div>
+
+          <div class="hero-metrics-strip">
+            <div class="hero-metric">
+              <strong class="is-lime">9 Metros</strong>
+              <span>NY · PA · CA · TX · FL · AZ · IL</span>
+            </div>
+            <div class="hero-metric">
+              <strong>3 / City</strong>
+              <span>Weekly demo preview</span>
+            </div>
+            <div class="hero-metric">
+              <strong>Every 7 Days</strong>
+              <span>Automated filing refresh</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Weekly Demo: 3 Openings Per City (Auto-Refreshed Every 7 Days) -->
+    <section class="section" id="live-demo">
+      <div class="container">
+        <div class="section-head reveal-card">
+          <div class="eyebrow">Interactive Preview · Updated Every 7 Days</div>
+          <h2>Inspect <span class="accent">3 real filings</span> per city.</h2>
+          <p>
+            Select any supported US metro below to preview its 3 newest hospitality license filings—complete with inferred commercial scores, license classifications, and direct Google Maps links. Our weekly pipeline refreshes this showcase automatically every 7 days.
+          </p>
+        </div>
+
+        <div class="demo-shell reveal-card">
+          <div class="demo-topbar">
+            <div class="cadence-group">
+              <span class="cadence-pill">
+                <span class="hud-dot" aria-hidden="true"></span>
+                <span>3 Openings / City · Refreshed Every 7 Days</span>
+              </span>
+              <span id="demo-refresh-countdown" class="cadence-meta">Next refresh in 7d</span>
+            </div>
+            <span id="demo-updated-meta" class="cadence-meta">Loading weekly cycle...</span>
+          </div>
+
+          <!-- Accessible 9-City Tab Switcher -->
+          <div id="demo-city-tabs" class="city-tabs" role="tablist" aria-label="Select US metro for weekly 3-opening demo"></div>
+
+          <div class="demo-city-header">
+            <h3 id="demo-city-title" class="demo-city-title">Loading city filings...</h3>
+            <span id="demo-city-source" class="demo-city-source"></span>
+          </div>
+
+          <!-- 3 Opening Cards Grid -->
+          <div id="demo-openings-grid" class="demo-grid" role="tabpanel" aria-live="polite"></div>
+
+          <div class="demo-footer-bar">
+            <div class="demo-footer-copy">
+              <strong>Want the full metro feed?</strong> Unlock hundreds of deduplicated leads, interactive territory heatmaps, multi-tenant CRM pipeline, and CSV exports.
+            </div>
+            <a class="btn btn-primary btn-sm" href="./index.html">Launch Full Radar App <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2026 Asymmetric Editorial Bento Grid with Bespoke Hospitality Photography -->
+    <section class="section" id="intelligence">
+      <div class="container">
+        <div class="section-head reveal-card">
+          <div class="eyebrow">One Workspace · Complete Signal Context</div>
+          <h2>Find the signal. <span class="accent">Focus on the deal.</span></h2>
+          <p>
+            Stop scraping PDFs and municipal portals. Combine parcel-level map intelligence, deterministic scoring, and B2B CRM follow-through in one dark-mode command workspace.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Wide Editorial Photo Card 1 -->
+          <article class="spotlight-card bento-photo-wide reveal-card">
+            <div class="bento-media">
+              <picture>
+                <source srcset="./assets/landing/city-corridor-night.webp" type="image/webp" />
+                <img
+                  src="./assets/landing/city-corridor-night.jpg"
+                  alt="Vibrant US urban dining corridor at twilight with glowing restaurants and sidewalk cafes"
+                  width="1400"
+                  height="787"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <span class="bento-media-badge">MAP INTELLIGENCE · CLUSTERS &amp; HEAT OVERLAY</span>
+            </div>
+            <div class="bento-body">
+              <h3 class="bento-card-title">Territory &amp; Corridor Intelligence</h3>
+              <p class="bento-card-text">
+                Visualize exact parcel locations in Philadelphia L&amp;I alongside verified ZIP/city clusters across NYC, LA, Texas, Miami, Phoenix, and Chicago. Filter the entire table and CSV export to any visible bounding box and save territory alerts per sales team.
+              </p>
+            </div>
+          </article>
+
+          <!-- Tall Editorial Photo Card 2 -->
+          <article class="spotlight-card bento-photo-tall reveal-card">
+            <div class="bento-media">
+              <picture>
+                <source srcset="./assets/landing/bar-craft-prep.webp" type="image/webp" />
+                <img
+                  src="./assets/landing/bar-craft-prep.jpg"
+                  alt="New cocktail bar and espresso counter stocked with glassware and wine cellar ahead of opening"
+                  width="1000"
+                  height="750"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <span class="bento-media-badge">PRE-OPENING VENDOR WINDOW</span>
+            </div>
+            <div class="bento-body">
+              <h3 class="bento-card-title">Reach Buyers Before Contracts Lock</h3>
+              <p class="bento-card-text">
+                Owners choose POS hardware, wine/spirits distributors, espresso roasters, and broadline foodservice 30–90 days before doors open. Catch every filing the week it drops.
+              </p>
+            </div>
+          </article>
+
+          <!-- 3 Compact Signal Capability Tiles -->
+          <article class="spotlight-card bento-tile reveal-card">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <h3 class="bento-card-title">Evidence-Backed Lead Scoring</h3>
+            <p class="bento-card-text">
+              Every 0–100 score breaks down recency, license spend class, pre-opening stage, multi-filing corroboration, and owner contactability—with zero black-box AI guesses.
+            </p>
+          </article>
+
+          <article class="spotlight-card bento-tile reveal-card">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3 class="bento-card-title">Strict Data Governance</h3>
+            <p class="bento-card-text">
+              Raw administrative source records stay linked to every deduplicated lead. Inferred attributes and centroid locations are always explicitly labeled.
+            </p>
+          </article>
+
+          <article class="spotlight-card bento-tile reveal-card">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 20V10"/></svg>
+            </div>
+            <h3 class="bento-card-title">Built-In Multi-Tenant CRM</h3>
+            <p class="bento-card-text">
+              Move leads across Qualified, Contacted, Meeting, and Won stages with assignees, follow-up dates, pre-filled outreach scripts, and one-click RFC 4180 CSV export.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workflow & Pipeline Transparency -->
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-head reveal-card">
+          <div class="eyebrow">Discover · Analyze · Act</div>
+          <h2>From public filing to <span class="accent">signed supplier deal.</span></h2>
+          <p>Turn noisy municipal registries into a repeatable weekly prospecting machine for your regional sales reps.</p>
+        </div>
+
+        <div class="workflow">
+          <article class="spotlight-card step reveal-card">
+            <h3>Discover</h3>
+            <p>Monitor liquor applications, buildout permits, and food-service licenses across 9 US metro areas.</p>
+          </article>
+          <article class="spotlight-card step reveal-card">
+            <h3>Verify</h3>
+            <p>Inspect linked source records, owner contacts, parcel geometry, and clearly marked inferred fields.</p>
+          </article>
+          <article class="spotlight-card step reveal-card">
+            <h3>Prioritize</h3>
+            <p>Filter by score tier, license class, or map bounding box to isolate high-spend venues first.</p>
+          </article>
+          <article class="spotlight-card step reveal-card">
+            <h3>Close</h3>
+            <p>Launch personalized cold emails or call scripts, log follow-ups, and export filtered CSV lists.</p>
+          </article>
+        </div>
+
+        <div class="pipeline" id="pipeline">
+          <div class="spotlight-card stage reveal-card"><div class="stage-top"><i class="stage-dot"></i> Pending Filing</div><p>Early application signal — highest vendor-selection leverage.</p></div>
+          <div class="spotlight-card stage reveal-card"><div class="stage-top"><i class="stage-dot"></i> Permit / Buildout</div><p>Active renovation window for POS, equipment &amp; interiors.</p></div>
+          <div class="spotlight-card stage reveal-card"><div class="stage-top"><i class="stage-dot"></i> License Issued</div><p>Near-term opening window for beverage &amp; launch inventory.</p></div>
+          <div class="spotlight-card stage reveal-card"><div class="stage-top"><i class="stage-dot"></i> Qualified / Won</div><p>Persistent team pipeline with assignees &amp; activity log.</p></div>
+        </div>
+
+        <div class="data-note reveal-card" role="note">
+          <strong>Data Transparency</strong>
+          <span>
+            Public administrative filings are early commercial signals, <strong>not confirmation that a venue is open or will open</strong>. Lead scores, license categories, opening windows, and non-parcel centroids are explicitly marked as inferences; always review linked source records before quoting.
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SaaS Commercial Plans (Metro Pilot vs. Category Exclusive) -->
+    <section class="section" id="plans">
+      <div class="container">
+        <div class="section-head reveal-card">
+          <div class="eyebrow">B2B Territory Access</div>
+          <h2>Lock in your city—<span class="accent">or own your category.</span></h2>
+          <p>Start with the weekly 3-per-city demo, or upgrade for full real-time metro coverage and database-enforced category exclusivity.</p>
+        </div>
+
+        <div class="plans-grid">
+          <article class="spotlight-card plan-card reveal-card">
+            <div class="plan-head">
+              <h3 class="plan-name">Metro Pilot</h3>
+              <span class="signal-chip">1 US Metro</span>
+            </div>
+            <div class="plan-price">$99 <span>/ month</span></div>
+            <ul class="plan-list">
+              <li>Full deduplicated filings &amp; deterministic 0–100 lead scores</li>
+              <li>Interactive territory map, heat overlay &amp; saved bounding-box alerts</li>
+              <li>Multi-stage CRM pipeline, outreach templates &amp; CSV exports</li>
+              <li>Weekly new-openings digest delivered to your sales team</li>
+            </ul>
+            <div style="margin-top:auto;padding-top:8px">
+              <a class="btn btn-ghost" href="./index.html">Try Live Radar App <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+
+          <article class="spotlight-card plan-card is-featured reveal-card">
+            <div class="plan-head">
+              <h3 class="plan-name">Category Exclusive</h3>
+              <span class="signal-chip is-status">1 Vendor / Category / Metro</span>
+            </div>
+            <div class="plan-price">$199 <span>/ month</span></div>
+            <ul class="plan-list">
+              <li>Everything in Metro Pilot with full historical filing archive</li>
+              <li>Database-enforced exclusivity: only 1 POS dealer, roaster, or wine distributor per metro</li>
+              <li>Priority territory alerts &amp; watermarked team CSV exports</li>
+              <li>Zero competitor overlap inside your protected hospitality category</li>
+            </ul>
+            <div style="margin-top:auto;padding-top:8px">
+              <a class="btn btn-primary" href="./index.html">Explore Exclusive Territory <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA Banner -->
+    <section class="container" id="get-started" style="padding: 18px 0 84px">
+      <div class="cta-banner reveal-card">
+        <div class="cta-copy">
+          <div class="eyebrow">Your Next Account Just Filed</div>
+          <h2>Be first at the door—<span class="accent">before launch day.</span></h2>
+          <p>Explore the live multi-metro dashboard, inspect Philadelphia exact parcels, and map your next territory right now.</p>
+        </div>
+        <a class="btn btn-primary" href="./index.html">Launch New Opening Radar <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-row">
+        <a class="brand" href="#" aria-label="New Opening Radar top">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+              <path d="M16 4.5A11.5 11.5 0 1 0 26.8 19.9" stroke="#F4F7FC" stroke-width="2" stroke-linecap="round" opacity="0.92" />
+              <path d="M16 8.3A7.7 7.7 0 1 0 23.2 18.6" stroke="#F4F7FC" stroke-width="1.9" stroke-linecap="round" opacity="0.72" />
+              <path d="M16 12.1A3.9 3.9 0 1 0 19.7 17.3" stroke="#F4F7FC" stroke-width="1.8" stroke-linecap="round" opacity="0.58" />
+              <path d="M16 16L23.5 9.2A10.2 10.2 0 0 1 26.1 15.6L16 16Z" fill="#C7F36B" />
+              <circle cx="16" cy="16" r="2.2" fill="#C7F36B" />
+            </svg>
+          </span>
+          <span class="brand-wordmark">
+            <span class="brand-name">NEW OPENING <em>RADAR</em></span>
+            <span class="brand-tag">Discover · Analyze · Act</span>
+          </span>
+        </a>
+
+        <div class="footer-links">
+          <a href="#live-demo">Weekly Demo</a>
+          <a href="#intelligence">Intelligence</a>
+          <a href="#how-it-works">Workflow</a>
+          <a href="#plans">Plans</a>
+          <a href="./index.html">Open Radar App ↗</a>
+        </div>
+      </div>
+      <p class="footer-disclaimer">
+        Traceable public sources: PourWire (CC BY 4.0) &amp; City of Philadelphia L&amp;I (OpenDataPhilly). Weekly landing showcase updates every 7 days; verify filings against original records before acting.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Lightweight fallback bootstrap if opened directly offline via file:// -->
+  <script id="weekly-demo-bootstrap" type="application/json">
+    {
+      "refreshCadenceDays": 7,
+      "perCityLimit": 3,
+      "updatedAt": "2026-12-19T17:02:53.302Z",
+      "nextUpdateAt": "2026-12-26T17:02:53.302Z",
+      "cities": [
+        {
+          "slug": "philadelphia",
+          "name": "Philadelphia",
+          "state": "PA",
+          "provider": "City of Philadelphia L&I",
+          "openings": [
+            {
+              "businessName": "Sri Radhe Keshavaya LLC",
+              "address": "627 South St",
+              "city": "Philadelphia",
+              "state": "PA",
+              "zip": "19147",
+              "licenseType": "Restaurant (30+ Seats)",
+              "statusLabel": "License Issued",
+              "filingDate": "2026-12-18",
+              "estimatedOpening": "Likely imminent / recently active (unverified)",
+              "leadScore": 86,
+              "scoreTier": "Hot",
+              "sourceName": "City of Philadelphia L&I (OpenDataPhilly)",
+              "geoIsInferred": false,
+              "mapsUrl": "https://www.google.com/maps/search/?api=1&query=627%20South%20St%2C%20Philadelphia%2C%20PA%2C%2019147"
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+
+  <script type="module" src="./src/landing.js"></script>
+</body>
+</html>

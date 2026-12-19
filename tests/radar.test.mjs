@@ -584,3 +584,23 @@ test('SaaS foundation config guards and Supabase SQL schema enforce RLS, categor
   assert.match(sql, /CREATE OR REPLACE VIEW public\.public_sample_leads AS/i);
   assert.match(sql, /GRANT SELECT ON public\.public_sample_leads TO anon, authenticated/i);
 });
+
+test('Weekly landing demo dataset exposes exactly 3 openings per city on a 7-day refresh cadence', async () => {
+  const { readFileSync } = await import('node:fs');
+  const demo = JSON.parse(readFileSync(new URL('../assets/landing/weekly-demo.json', import.meta.url), 'utf8'));
+
+  assert.equal(demo.refreshCadenceDays, 7);
+  assert.equal(demo.perCityLimit, 3);
+  assert.equal(demo.cities.length, 9);
+  const diffDays = Math.round((Date.parse(demo.nextUpdateAt) - Date.parse(demo.updatedAt)) / (24 * 60 * 60 * 1000));
+  assert.equal(diffDays, 7);
+
+  for (const city of demo.cities) {
+    assert.equal(city.openings.length, 3, `${city.slug} should contain exactly 3 demo openings`);
+    for (const item of city.openings) {
+      assert.ok(item.businessName);
+      assert.ok(typeof item.leadScore === 'number');
+      assert.ok(item.mapsUrl.startsWith('https://www.google.com/maps'));
+    }
+  }
+});
