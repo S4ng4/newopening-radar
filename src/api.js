@@ -1,8 +1,9 @@
 /**
- * Multi-source Public JSON API client:
- *  - PourWire Public JSON API (8 US metros)
- *  - City of Philadelphia L&I Business Licenses API via OpenDataPhilly (Philadelphia, PA)
- * Includes sessionStorage caching and graceful snapshot fallback.
+ * Multi-source Public JSON API Ingestion Pipeline:
+ *   1. Fetch raw payloads (PourWire 8 metros + City of Philadelphia L&I)
+ *   2. Build traceable SourceRecords with collection/verification timestamps & quality flags
+ *   3. Resolve & deduplicate into CommercialLeads (`src/entities.js`)
+ *   4. Compute deterministic, evidence-backed Opening Intelligence & Lead Scores (`src/intelligence.js`)
  */
 
 import {
@@ -11,16 +12,20 @@ import {
   POURWIRE_API_BASE,
   POURWIRE_REF,
   buildPhiladelphiaSql,
-  normalizeFeedResponse,
-  normalizePhiladelphiaFeed,
 } from './adapter.js';
+import { resolveEntities } from './entities.js';
 import {
   FALLBACK_CAPTURED_AT,
   FALLBACK_FEEDS,
   FALLBACK_PHILADELPHIA_ROWS,
 } from './fallback-data.js';
+import { enrichAllLeads } from './intelligence.js';
+import {
+  buildPhiladelphiaFeedRecords,
+  buildPourWireFeedRecords,
+} from './records.js';
 
-const CACHE_KEY = 'newopening_radar_feed_cache_v2';
+const CACHE_KEY = 'newopening_radar_feed_cache_v3';
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 function readSessionCache() {
@@ -42,29 +47,11 @@ function writeSessionCache(payload) {
     if (typeof window === 'undefined' || !window.sessionStorage) return;
     window.sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
   } catch {
-    // Ignore sessionStorage quota issues
+    // Ignore sessionStorage quota limits (cache is optional optimization)
   }
 }
 
-/**
- * Deduplicate normalized records by deterministic ID, keeping the richest entry.
- */
-function deduplicateRecords(records) {
-  const map = new Map();
-  for (const rec of records) {
-    if (!rec?.id) continue;
-    const existing = map.get(rec.id);
-    if (!existing || (rec.filings?.length || 0) > (existing.filings?.length || 0)) {
-      map.set(rec.id, rec);
-    }
-  }
-  return [...map.values()];
-}
-
-/**
- * Fetch a single PourWire metro endpoint with timeout.
- */
-async function fetchPourWireMetro(slug, limit = 60, timeoutMs = 8000) {
+async function fetchPourWireMetro(slug, limit = 60, timeoutMs = 8000, timestamps = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -77,16 +64,13 @@ async function fetchPourWireMetro(slug, limit = 60, timeoutMs = 8000) {
       throw new Error(`HTTP ${response.status} on metro ${slug}`);
     }
     const payload = await response.json();
-    return normalizeFeedResponse(payload);
+    return buildPourWireFeedRecords(payload, timestamps);
   } finally {
     clearTimeout(timer);
   }
 }
 
-/**
- * Fetch recent Philadelphia, PA restaurant/bar/hospitality licenses from OpenDataPhilly L&I API.
- */
-async function fetchPhiladelphiaMetro(limit = 60, timeoutMs = 8000) {
+async function fetchPhiladelphiaMetro(limit = 60, timeoutMs = 8000, timestamps = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -100,10 +84,20 @@ async function fetchPhiladelphiaMetro(limit = 60, timeoutMs = 8000) {
       throw new Error(`HTTP ${response.status} on Philadelphia L&I API`);
     }
     const payload = await response.json();
-    return normalizePhiladelphiaFeed(payload?.rows || []);
+    return buildPhiladelphiaFeedRecords(payload?.rows || [], timestamps);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Run the full Data Governance pipeline:
+ *   SourceRecord[] -> Entity Resolution -> Opening Intelligence & Lead Scoring.
+ */
+export function runIntelligencePipeline(sourceRecords, referenceTimeMs = Date.now()) {
+  const { leads, stats } = resolveEntities(sourceRecords);
+  const enriched = enrichAllLeads(leads, referenceTimeMs);
+  return { leads: enriched, stats };
 }
 
 /**
@@ -116,6 +110,12 @@ export async function fetchAllOpenings({ forceRefresh = false, metros = DEFAULT_
     if (cached) {
       return {
         records: cached.records,
+        leads: cached.records,
+        stats: cached.stats || {
+          totalSourceRecords: cached.records.length,
+          resolvedLeads: cached.records.length,
+          mergedDuplicates: 0,
+        },
         fetchedAt: cached.fetchedAt,
         mode: cached.mode || 'live',
         metrosLoaded: cached.metrosLoaded || metros.length,
@@ -124,47 +124,58 @@ export async function fetchAllOpenings({ forceRefresh = false, metros = DEFAULT_
     }
   }
 
+  const nowIso = new Date().toISOString();
+  const timestamps = { collectedAt: nowIso, lastVerifiedAt: nowIso };
+
   const results = await Promise.allSettled(
     metros.map((m) =>
       m.provider === 'phl-li'
-        ? fetchPhiladelphiaMetro(limitPerMetro)
-        : fetchPourWireMetro(m.slug, limitPerMetro)
+        ? fetchPhiladelphiaMetro(limitPerMetro, 8000, timestamps)
+        : fetchPourWireMetro(m.slug, limitPerMetro, 8000, timestamps)
     )
   );
 
-  const liveRecords = [];
+  const liveSourceRecords = [];
   const errors = [];
   let succeededMetros = 0;
 
   results.forEach((res, idx) => {
     if (res.status === 'fulfilled' && Array.isArray(res.value) && res.value.length > 0) {
       succeededMetros += 1;
-      liveRecords.push(...res.value);
+      liveSourceRecords.push(...res.value);
     } else {
       errors.push({ metro: metros[idx].slug, reason: res.reason?.message || 'Empty or fetch error' });
     }
   });
 
-  if (liveRecords.length > 0) {
-    const deduped = deduplicateRecords(liveRecords);
-    const fetchedAt = new Date().toISOString();
+  if (liveSourceRecords.length > 0) {
+    const { leads, stats } = runIntelligencePipeline(liveSourceRecords);
     const payload = {
-      records: deduped,
-      fetchedAt,
+      records: leads,
+      stats,
+      fetchedAt: nowIso,
       mode: 'live',
       metrosLoaded: succeededMetros,
     };
     writeSessionCache(payload);
-    return { ...payload, errors };
+    return { ...payload, leads, errors };
   }
 
   // Fallback to real bundled PourWire + Philadelphia L&I snapshots
-  const fallbackRecords = deduplicateRecords([
-    ...FALLBACK_FEEDS.flatMap((feed) => normalizeFeedResponse(feed)),
-    ...normalizePhiladelphiaFeed(FALLBACK_PHILADELPHIA_ROWS || []),
-  ]);
+  const fallbackTimestamps = {
+    collectedAt: FALLBACK_CAPTURED_AT,
+    lastVerifiedAt: FALLBACK_CAPTURED_AT,
+  };
+  const fallbackSourceRecords = [
+    ...FALLBACK_FEEDS.flatMap((feed) => buildPourWireFeedRecords(feed, fallbackTimestamps)),
+    ...buildPhiladelphiaFeedRecords(FALLBACK_PHILADELPHIA_ROWS || [], fallbackTimestamps),
+  ];
+  const { leads, stats } = runIntelligencePipeline(fallbackSourceRecords);
+
   return {
-    records: fallbackRecords,
+    records: leads,
+    leads,
+    stats,
     fetchedAt: FALLBACK_CAPTURED_AT,
     mode: 'snapshot',
     metrosLoaded: FALLBACK_FEEDS.length + (FALLBACK_PHILADELPHIA_ROWS?.length ? 1 : 0),

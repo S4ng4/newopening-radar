@@ -1,31 +1,33 @@
 # NewOpening Radar
 
-Real-time B2B pre-opening radar tracking new restaurant and bar liquor & hospitality license filings across major US metro areas—built for Ho.Re.Ca. suppliers (beer/beverage distributors, specialty coffee roasters, POS dealers, kitchen equipment suppliers, commercial insurers, and local hospitality agencies).
+Hospitality pre-opening intelligence & B2B commercial lead generation platform. NewOpening Radar ingests public liquor and business license filings across major US metro areas, resolves administrative filings into deduplicated commercial leads, scores opportunities transparently with source evidence, and provides a persistent multi-tenant CRM pipeline.
 
-## Architecture
+> **Data Governance Principle:** Administrative license and permit filings are **never** presented as confirmed openings. Every inferred attribute (score, license class, segment, opening window) is explicitly tagged `Inferred` and linked to its original traceable source record.
 
-Zero-build Single-Page Application built with Vanilla HTML, Modern CSS, and native ES Modules:
+## Architecture (Milestone 1)
 
-- [`index.html`](./index.html) — Semantic B2B CRM shell with KPI cards, sticky filter bar, paginated table, and native `<dialog>` detail drawer.
-- [`styles.css`](./styles.css) — Linear/Airtable-inspired design system (`#F8FAFC` light canvas, status/license/city pills, `@container` responsive table cards, `@starting-style` top-layer drawer animations).
-- [`src/adapter.js`](./src/adapter.js) — Null-safe `normalizeRecord()` and `normalizePhiladelphiaRecord()` adapters for [PourWire](https://pourwire.com) and City of Philadelphia L&I (OpenDataPhilly), US state license decoding, Google Maps/Search URL builders, and pre-filled cold outreach templates.
-- [`src/filters.js`](./src/filters.js) — Client-side multi-token search, combinable filters, `Intl.Collator` sorting, and pagination (25 rows/page).
-- [`src/csv.js`](./src/csv.js) — Pure RFC 4180 `exportToCSV(filteredRows)` exporting `new-openings-YYYY-MM-DD.csv` matching active filters.
-- [`src/storage.js`](./src/storage.js) — `localStorage` persistence for CRM status (`Contacted` / `Interested`), sales notes, and Free/Pro preview toggle.
-- [`src/api.js`](./src/api.js) — Parallel multi-metro client with `sessionStorage` caching and graceful real-data snapshot fallback.
-- [`.github/workflows/weekly-digest.yml`](./.github/workflows/weekly-digest.yml) + [`scripts/weekly-digest.mjs`](./scripts/weekly-digest.mjs) — Optional scheduled weekly digest job for email alerts.
+See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for the full technical design, data governance model, and multi-milestone SaaS roadmap.
+
+- [`index.html`](./index.html) & [`styles.css`](./styles.css) — Bloomberg-simplified BI interface with native **Light & Dark themes** (`color-scheme` + `light-dark()`), 4 high-density KPI cards, sticky multi-facet filters, sortable 25-row paginated table, and native `<dialog>` overlays.
+- [`src/records.js`](./src/records.js) — Administrative `SourceRecord` layer retaining `sourceId`, `sourceName`, `sourceRecordId`, `originalRecord`, `collectedAt`, `lastVerifiedAt`, and deterministic `quality` indicators (`score`, `tier`, `flags`).
+- [`src/entities.js`](./src/entities.js) — Cross-filing **Entity Resolution & Deduplication** engine aggregating 1..N linked `SourceRecord`s into a single canonical `CommercialLead`.
+- [`src/intelligence.js`](./src/intelligence.js) — Deterministic **Opening Intelligence & 0–100 Lead Scoring** engine with explicit `isInferred: true` markers, factor breakdowns, and evidence-backed commercial insights.
+- [`src/storage.js`](./src/storage.js) — **Multi-tenant persistent CRM** supporting isolated team workspaces (`Default Team` + custom workspaces), 6 pipeline stages (`Unworked`, `Qualified`, `Contacted`, `Meeting / Demo`, `Won`, `Disqualified`), assignees, follow-up dates, notes, activity log, JSON backup/restore, and transparent v1 migration.
+- [`src/auth.js`](./src/auth.js) — SHA-256 Pro Demo password gate (defaults to `Free (15)` preview mode until unlocked).
+- [`src/csv.js`](./src/csv.js) — RFC 4180 CSV exporter (`new-openings-YYYY-MM-DD.csv`) including inferred scores, data quality, provenance timestamps, and active CRM pipeline metadata.
+- [`src/api.js`](./src/api.js) & [`src/adapter.js`](./src/adapter.js) — Parallel multi-metro ingestion from PourWire (8 US metros) and City of Philadelphia L&I (OpenDataPhilly), with `sessionStorage` caching and bundled snapshot fallback.
 
 ## Local Development & Tests
 
 ```bash
-# Run unit tests (Node 22+)
+# Run full unit test suite (Node 22+)
 node --test tests/radar.test.mjs
 
 # Serve locally
 python3 -m http.server 8080
 ```
 
-## Public Data Sources
+## Verified Public Data Sources
 
-- **PourWire (pourwire.com)** — US liquor license applications across NY, CA, TX, FL, AZ, and IL ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
-- **City of Philadelphia L&I (OpenDataPhilly)** — Hospitality & restaurant licenses for **Philadelphia, PA** (`https://phl.carto.com/api/v2/sql`, public *Licenses and Inspections Business Licenses* dataset).
+- **PourWire (`pourwire.com/api/public/openings`)** — US liquor & permit filings across NY, CA, TX, FL, AZ, and IL ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- **City of Philadelphia L&I (`phl.carto.com/api/v2/sql`)** — Public *Licenses and Inspections Business Licenses* dataset via OpenDataPhilly for **Philadelphia, PA**.

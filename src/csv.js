@@ -1,14 +1,20 @@
 /**
  * Pure RFC 4180 CSV generator and browser download helper.
+ * Includes full Data Governance provenance, inferred score columns, and multi-stage CRM data.
  */
 
 import { buildMapsUrl } from './adapter.js';
 
-const CRM_LABELS = {
+const CRM_STAGE_LABELS = {
+  unworked: 'Unworked',
+  qualified: 'Qualified',
+  interested: 'Qualified',
+  interessante: 'Qualified',
   contacted: 'Contacted',
-  interested: 'Interested',
   contattato: 'Contacted',
-  interessante: 'Interested',
+  meeting: 'Meeting / Demo',
+  won: 'Won',
+  disqualified: 'Disqualified',
 };
 
 /**
@@ -36,36 +42,45 @@ export function formatExportFilename(date = new Date()) {
 /**
  * Pure function returning the full CSV string (with UTF-8 BOM for Excel compatibility)
  * matching the exact filteredRows passed in.
- *
- * @param {Array<object>} filteredRows
- * @param {Record<string, { status?: string }>} [leadStatuses]
  */
-export function generateCsvContent(filteredRows, leadStatuses = {}) {
+export function generateCsvContent(filteredRows, leadCrmMap = {}) {
   const headers = [
-    'ID',
+    'Lead ID',
     'Venue Name',
     'Legal Name',
     'Owner / Contact',
     'Address',
     'City',
     'State',
+    'ZIP',
     'Metro Area',
-    'Venue Type',
-    'License Type',
+    'Lead Score (Inferred)',
+    'Score Tier (Inferred)',
+    'Data Quality Score',
+    'Venue Segment (Inferred)',
+    'License Class (Inferred)',
     'License Code',
-    'License Status',
+    'Admin Filing Status',
+    'Signal Stage (Inferred)',
     'Filing Date',
-    'Estimated Opening',
-    'CRM Status',
+    'Est. Window (Inferred)',
+    'Linked Source Records',
+    'CRM Stage',
+    'CRM Assignee',
+    'Next Follow-Up',
+    'CRM Note',
     'Google Maps URL',
-    'Data Source',
+    'Source Name',
+    'Collected At',
+    'Last Verified At',
   ];
 
   const lines = [headers.map(escapeCsvField).join(',')];
 
   for (const row of filteredRows || []) {
     if (!row) continue;
-    const crmKey = leadStatuses[row.id]?.status || '';
+    const crm = leadCrmMap[row.id] || {};
+    const stageKey = crm.stage || crm.status || '';
     const cells = [
       row.id,
       row.businessName,
@@ -74,16 +89,27 @@ export function generateCsvContent(filteredRows, leadStatuses = {}) {
       row.address,
       row.city,
       row.state,
+      row.zip || '',
       row.metroName,
-      row.venueTypeLabel || row.venueType,
-      row.licenseType,
-      row.licenseCode,
-      row.statusLabel || row.status,
+      row.leadScore ?? '',
+      row.scoreTier || '',
+      row.dataQuality?.score ?? '',
+      row.venueTypeLabel || row.venueType || '',
+      row.licenseType || '',
+      row.licenseCode || '',
+      row.statusLabel || row.status || '',
+      row.signalStage || '',
       row.filingDate || '',
       row.estimatedOpening || '',
-      CRM_LABELS[crmKey] || '',
+      row.sourceCount || row.sourceRecords?.length || 1,
+      CRM_STAGE_LABELS[stageKey] || '',
+      crm.assignee || '',
+      crm.followUpDate || '',
+      crm.note || '',
       buildMapsUrl(row),
-      row.pageUrl || row.source || '',
+      row.source || '',
+      row.collectedAt || '',
+      row.lastVerifiedAt || '',
     ];
     lines.push(cells.map(escapeCsvField).join(','));
   }
@@ -93,15 +119,11 @@ export function generateCsvContent(filteredRows, leadStatuses = {}) {
 
 /**
  * Generate and download filtered leads as new-openings-YYYY-MM-DD.csv.
- *
- * @param {Array<object>} filteredRows
- * @param {Record<string, { status?: string }>} [leadStatuses]
- * @param {{ date?: Date, triggerDownload?: boolean }} [options]
  */
-export function exportToCSV(filteredRows, leadStatuses = {}, options = {}) {
+export function exportToCSV(filteredRows, leadCrmMap = {}, options = {}) {
   const rows = Array.isArray(filteredRows) ? filteredRows : [];
   const filename = formatExportFilename(options.date || new Date());
-  const csv = generateCsvContent(rows, leadStatuses);
+  const csv = generateCsvContent(rows, leadCrmMap);
 
   if (options.triggerDownload !== false && typeof document !== 'undefined' && typeof Blob !== 'undefined') {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

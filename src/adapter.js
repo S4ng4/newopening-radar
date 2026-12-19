@@ -363,6 +363,8 @@ export function buildPhiladelphiaSql(limit = 60, lookbackDays = 90) {
     "AND COALESCE(business_name, legalname, '') NOT ILIKE '%childcare%'",
     "AND COALESCE(business_name, legalname, '') NOT ILIKE '%daycare%'",
     "AND COALESCE(business_name, legalname, '') NOT ILIKE '%school%'",
+    "AND COALESCE(business_name, legalname, '') NOT ILIKE '%academy%'",
+    "AND COALESCE(business_name, legalname, '') NOT ILIKE '%montessori%'",
     "AND COALESCE(business_name, legalname, '') NOT ILIKE '%church%'",
     "AND COALESCE(business_name, legalname, '') NOT ILIKE '%mini market%'",
     "AND COALESCE(business_name, legalname, '') NOT ILIKE '%super market%'",

@@ -1,30 +1,35 @@
 /**
  * Client-side search, combinable filtering, sorting, and pagination engine.
- * Pure ES module (zero DOM dependencies).
+ * Supports multi-tenant CRM pipeline stages, lead score tiers, and full provenance search.
  */
 
 const textCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
+const STAGE_ALIASES = {
+  interested: 'qualified',
+  interessante: 'qualified',
+  contattato: 'contacted',
+};
+
+function resolveStage(crmEntry) {
+  const raw = crmEntry?.stage || crmEntry?.status || '';
+  if (!raw) return '';
+  return STAGE_ALIASES[raw] || raw;
+}
+
 /**
- * Filter normalized lead records by combinable criteria.
- *
- * @param {Array<object>} records
- * @param {object} criteria
- * @param {string} [criteria.query]
- * @param {string} [criteria.metro]
- * @param {string} [criteria.licenseType]
- * @param {string} [criteria.status]
- * @param {string} [criteria.crmTag]
- * @param {Record<string, { status?: string }>} [leadStatuses]
+ * Filter normalized/enriched lead records by combinable criteria.
  */
-export function filterRecords(records, criteria = {}, leadStatuses = {}) {
+export function filterRecords(records, criteria = {}, leadCrmMap = {}) {
   if (!Array.isArray(records) || records.length === 0) return [];
 
   const q = String(criteria.query || '').trim().toLowerCase();
   const metro = criteria.metro && criteria.metro !== 'all' ? String(criteria.metro).toLowerCase() : null;
   const licenseType = criteria.licenseType && criteria.licenseType !== 'all' ? String(criteria.licenseType) : null;
   const status = criteria.status && criteria.status !== 'all' ? String(criteria.status).toLowerCase() : null;
-  const crmTag = criteria.crmTag && criteria.crmTag !== 'all' ? String(criteria.crmTag).toLowerCase() : null;
+  const scoreTier = criteria.scoreTier && criteria.scoreTier !== 'all' ? String(criteria.scoreTier) : null;
+  const rawCrmFilter = criteria.crmTag && criteria.crmTag !== 'all' ? String(criteria.crmTag).toLowerCase() : null;
+  const crmFilter = rawCrmFilter ? (STAGE_ALIASES[rawCrmFilter] || rawCrmFilter) : null;
 
   return records.filter((rec) => {
     if (!rec) return false;
@@ -32,17 +37,19 @@ export function filterRecords(records, criteria = {}, leadStatuses = {}) {
     if (metro && rec.metro !== metro) return false;
     if (licenseType && rec.licenseType !== licenseType) return false;
     if (status && rec.status !== status) return false;
+    if (scoreTier && rec.scoreTier !== scoreTier) return false;
 
-    if (crmTag) {
-      const currentTag = leadStatuses[rec.id]?.status || '';
-      if (crmTag === 'unworked') {
-        if (currentTag) return false;
-      } else if (currentTag !== crmTag) {
+    if (crmFilter) {
+      const currentStage = resolveStage(leadCrmMap[rec.id]);
+      if (crmFilter === 'unworked') {
+        if (currentStage && currentStage !== 'unworked') return false;
+      } else if (currentStage !== crmFilter) {
         return false;
       }
     }
 
     if (q) {
+      const crm = leadCrmMap[rec.id];
       const haystack = [
         rec.businessName,
         rec.legalName,
@@ -51,16 +58,19 @@ export function filterRecords(records, criteria = {}, leadStatuses = {}) {
         rec.rawStreet,
         rec.city,
         rec.state,
+        rec.zip,
         rec.metroName,
         rec.licenseType,
         rec.licenseCode,
         rec.venueTypeLabel,
+        rec.source,
+        crm?.assignee,
+        crm?.note,
       ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
 
-      // Support multi-word queries where every token must match
       const tokens = q.split(/\s+/).filter(Boolean);
       for (const token of tokens) {
         if (!haystack.includes(token)) return false;
@@ -72,7 +82,7 @@ export function filterRecords(records, criteria = {}, leadStatuses = {}) {
 }
 
 /**
- * Stable sort using Intl.Collator for strings and numeric comparison for timestamps.
+ * Stable sort using Intl.Collator for strings and numeric comparison for scores/timestamps.
  */
 export function sortRecords(records, { key = 'filingDate', direction = 'descending' } = {}) {
   if (!Array.isArray(records)) return [];
@@ -81,6 +91,13 @@ export function sortRecords(records, { key = 'filingDate', direction = 'descendi
   return [...records].sort((a, b) => {
     let cmp = 0;
     switch (key) {
+      case 'leadScore':
+        cmp = (a.leadScore || 0) - (b.leadScore || 0);
+        if (cmp === 0) cmp = (a.filingTimestamp || 0) - (b.filingTimestamp || 0);
+        break;
+      case 'quality':
+        cmp = (a.dataQuality?.score || 0) - (b.dataQuality?.score || 0);
+        break;
       case 'businessName':
         cmp = textCollator.compare(a.businessName || '', b.businessName || '');
         break;
@@ -94,6 +111,9 @@ export function sortRecords(records, { key = 'filingDate', direction = 'descendi
       default:
         cmp = (a.filingTimestamp || 0) - (b.filingTimestamp || 0);
         if (cmp === 0) {
+          cmp = (a.leadScore || 0) - (b.leadScore || 0);
+        }
+        if (cmp === 0) {
           cmp = textCollator.compare(a.businessName || '', b.businessName || '');
         }
         break;
@@ -103,7 +123,7 @@ export function sortRecords(records, { key = 'filingDate', direction = 'descendi
 }
 
 /**
- * Paginate an array of records (default 25 per page per spec).
+ * Paginate an array of records (default 25 per page).
  */
 export function paginateRecords(records, requestedPage = 1, pageSize = 25) {
   const safeList = Array.isArray(records) ? records : [];

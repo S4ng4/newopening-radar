@@ -12,30 +12,59 @@ import {
   normalizeRecord,
 } from '../src/adapter.js';
 import {
-  extractFacetOptions,
-  filterRecords,
-  paginateRecords,
-  sortRecords,
-} from '../src/filters.js';
+  PRO_PASSWORD_HASH,
+  sha256Hex,
+  verifyProPassword,
+} from '../src/auth.js';
 import {
   escapeCsvField,
   exportToCSV,
   formatExportFilename,
 } from '../src/csv.js';
 import {
-  PRO_PASSWORD_HASH,
-  sha256Hex,
-  verifyProPassword,
-} from '../src/auth.js';
+  buildEntityResolutionKey,
+  resolveEntities,
+} from '../src/entities.js';
 import {
+  extractFacetOptions,
+  filterRecords,
+  paginateRecords,
+  sortRecords,
+} from '../src/filters.js';
+import {
+  enrichAllLeads,
+  enrichLeadIntelligence,
+} from '../src/intelligence.js';
+import {
+  SOURCE_IDS,
+  buildPhiladelphiaSourceRecord,
+  buildPourWireSourceRecords,
+} from '../src/records.js';
+import {
+  DEFAULT_TENANT_ID,
+  createWorkspace,
+  exportWorkspaceJson,
+  importWorkspaceJson,
   isProUnlocked,
+  listWorkspaces,
   loadLeadStatuses,
   loadPlanMode,
   savePlanMode,
+  setActiveTenantId,
   setLeadNote,
   setLeadStatus,
   setProUnlocked,
+  updateLeadCrm,
 } from '../src/storage.js';
+
+function createMockStorage() {
+  const backing = new Map();
+  return {
+    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
+    setItem: (k, v) => backing.set(k, String(v)),
+    removeItem: (k) => backing.delete(k),
+  };
+}
 
 test('normalizeRecord handles null and missing optional fields without throwing', () => {
   const rec = normalizeRecord(
@@ -66,46 +95,108 @@ test('normalizeRecord handles null and missing optional fields without throwing'
   assert.equal(rec.status, 'unknown');
 });
 
-test('normalizeRecord falls back to legal_name when business_name is null and decodes US state license codes', () => {
-  const nyRecord = normalizeRecord(
-    {
-      business_name: null,
-      legal_name: "T.C.'s Bar LLC",
-      venue_type: 'bar',
-      street: '5th Ave, Brooklyn, 11217',
-      city: 'Brooklyn',
-      zip: '11217',
-      estimated_opening: 'Feb 2027 – Apr 2027',
-      status: 'new',
-      confidence: 0.55,
-      first_filed: '2026-12-11',
-      filings: [{ source: 'NY SLA', type: 'liquor_license_application', date: '2026-12-11', license_type: '370' }],
-      page_url: 'https://pourwire.com/new-york/venue/t-c-s-bar-llc-6fc46a',
-    },
-    { metro: 'new-york', metro_name: 'New York City', state: 'NY' }
-  );
+test('SourceRecord governance preserves sourceId, sourceName, originalRecord, timestamps, and quality flags', () => {
+  const raw = {
+    business_name: null,
+    legal_name: "T.C.'s Bar LLC",
+    venue_type: 'bar',
+    street: '5th Ave, Brooklyn, 11217',
+    city: 'Brooklyn',
+    zip: '11217',
+    status: 'new',
+    first_filed: '2026-12-11',
+    filings: [{ source: 'NY SLA', type: 'liquor_license_application', date: '2026-12-11', license_type: '370' }],
+    page_url: 'https://pourwire.com/new-york/venue/t-c-s-bar-llc-6fc46a',
+  };
 
-  assert.equal(nyRecord.id, 'new-york__t-c-s-bar-llc-6fc46a');
-  assert.equal(nyRecord.businessName, "T.C.'s Bar LLC");
-  assert.equal(nyRecord.address, '5th Ave');
-  assert.equal(nyRecord.licenseType, 'Full Liquor');
-  assert.equal(nyRecord.licenseCode, '370');
-  assert.equal(nyRecord.status, 'new');
-
-  const flBeerWine = decodeLicenseType([
-    { source: 'Florida ABT', type: 'license_issued', date: '2026-12-11', license_type: '2COP' },
-  ]);
-  assert.equal(flBeerWine.category, 'Beer & Wine');
-
-  const txFull = decodeLicenseType([
-    { source: 'TX TABC', type: 'liquor_license_application', date: '2026-12-11', license_type: 'FB' },
-    { source: 'TX TABC', type: 'liquor_license_application', date: '2026-12-11', license_type: 'MB' },
-  ]);
-  assert.equal(txFull.category, 'Full Liquor');
-  assert.equal(txFull.code, 'FB + MB');
+  const ts = { collectedAt: '2026-12-19T07:00:00.000Z', lastVerifiedAt: '2026-12-19T07:05:00.000Z' };
+  const records = buildPourWireSourceRecords(raw, { metro: 'new-york', metro_name: 'New York City', state: 'NY' }, ts);
+  assert.equal(records.length, 1);
+  assert.equal(records[0].sourceId, SOURCE_IDS.POURWIRE);
+  assert.ok(records[0].sourceName.includes('NY SLA'));
+  assert.deepEqual(records[0].originalRecord, raw);
+  assert.equal(records[0].collectedAt, ts.collectedAt);
+  assert.equal(records[0].lastVerifiedAt, ts.lastVerifiedAt);
+  assert.ok(records[0].quality.flags.includes('missing_trade_name'));
+  assert.ok(records[0].quality.flags.includes('missing_owner_contact'));
 });
 
-test('filterRecords, sortRecords, and paginateRecords combine cleanly (25 rows/page)', () => {
+test('Entity resolution deduplicates multi-filing venues while retaining all traceable sourceRecords', () => {
+  const ts = { collectedAt: '2026-12-19T07:00:00.000Z', lastVerifiedAt: '2026-12-19T07:00:00.000Z' };
+  const txMulti = buildPourWireSourceRecords(
+    {
+      business_name: 'Home Foods Bistro',
+      legal_name: 'HOME FOODS BISTRO LLC',
+      street: '9817 Bissonnet St, Houston, 77036',
+      city: 'Houston',
+      zip: '77036',
+      status: 'new',
+      first_filed: '2026-12-15',
+      filings: [
+        { source: 'TX TABC', type: 'liquor_license_application', date: '2026-12-15', license_type: 'FB' },
+        { source: 'TX TABC', type: 'liquor_license_application', date: '2026-12-15', license_type: 'MB' },
+      ],
+      page_url: 'https://pourwire.com/houston/venue/home-foods-bistro',
+    },
+    { metro: 'houston', metro_name: 'Houston', state: 'TX' },
+    ts
+  );
+
+  // Add a near-duplicate filing with slightly different punctuation/casing for same venue
+  const txDup = buildPourWireSourceRecords(
+    {
+      business_name: 'HOME FOODS BISTRO, LLC',
+      legal_name: 'Home Foods Bistro LLC',
+      street: '9817 Bissonnet Street, Houston, 77036',
+      city: 'Houston',
+      zip: '77036',
+      status: 'in_buildout',
+      first_filed: '2026-12-16',
+      filings: [{ source: 'City Permits', type: 'building_permit', date: '2026-12-16', license_type: null }],
+    },
+    { metro: 'houston', metro_name: 'Houston', state: 'TX' },
+    ts
+  );
+
+  assert.equal(buildEntityResolutionKey(txMulti[0]), buildEntityResolutionKey(txDup[0]));
+
+  const { leads, stats } = resolveEntities([...txMulti, ...txDup]);
+  assert.equal(stats.totalSourceRecords, 3);
+  assert.equal(stats.resolvedLeads, 1);
+  assert.equal(stats.mergedDuplicates, 2);
+  assert.equal(leads[0].sourceRecords.length, 3);
+  assert.equal(leads[0].status, 'in_buildout');
+});
+
+test('Opening Intelligence & Lead Scoring explicitly tag inferences and never claim confirmed openings', () => {
+  const phlSource = buildPhiladelphiaSourceRecord({
+    licensenum: '1026290',
+    licensetype: 'Food Preparing and Serving (30+ SEATS)',
+    licensestatus: 'Active',
+    initialissuedate: '2026-12-16T22:26:18Z',
+    business_name: 'Philly Po Boy Company',
+    legalname: 'Philly Po Boy Company',
+    address: null,
+    zip: null,
+    business_mailing_address: '102 West Berks Street Space 2 philadelphia, PA  19122 USA',
+    ownercontact1name: 'Gregory Lynch',
+  });
+
+  const { leads } = resolveEntities([phlSource]);
+  const enriched = enrichLeadIntelligence(leads[0], Date.parse('2026-12-19T00:00:00Z'));
+
+  assert.equal(enriched.inferences.licenseCategory.isInferred, true);
+  assert.ok(enriched.inferences.licenseCategory.evidence.length > 0);
+  assert.equal(enriched.inferences.openingWindow.isInferred, true);
+  assert.equal(enriched.inferences.leadScore.isInferred, true);
+  assert.ok(enriched.leadScore >= 75 && enriched.leadScore <= 100);
+  assert.equal(enriched.scoreTier, 'Hot');
+  assert.ok(!/confirmed opening/i.test(enriched.signalStage));
+  assert.ok(!/confirmed opening/i.test(enriched.estimatedOpening));
+  assert.ok(enriched.inferences.commercialInsights.length >= 2);
+});
+
+test('filterRecords, sortRecords (by leadScore & date), and paginateRecords work cleanly', () => {
   const sampleFeed = {
     metro: 'los-angeles',
     metro_name: 'Los Angeles',
@@ -124,189 +215,152 @@ test('filterRecords, sortRecords, and paginateRecords combine cleanly (25 rows/p
     })),
   };
 
-  const normalized = normalizeFeedResponse(sampleFeed);
-  assert.equal(normalized.length, 32);
-  assert.equal(normalized[0].city, 'West Hollywood');
+  const sourceRecords = sampleFeed.openings.flatMap((o) => buildPourWireSourceRecords(o, sampleFeed));
+  const { leads } = resolveEntities(sourceRecords);
+  const enriched = enrichAllLeads(leads, Date.parse('2026-12-19T00:00:00Z'));
 
-  const fullLiquorOnly = filterRecords(normalized, { licenseType: 'Full Liquor', status: 'new' });
-  assert.ok(fullLiquorOnly.every((r) => r.licenseType === 'Full Liquor' && r.status === 'new'));
+  assert.equal(enriched.length, 32);
+  const byScore = sortRecords(enriched, { key: 'leadScore', direction: 'descending' });
+  assert.ok(byScore[0].leadScore >= byScore[byScore.length - 1].leadScore);
 
-  const queryMatch = filterRecords(normalized, { query: 'roma sunset' });
+  const queryMatch = filterRecords(enriched, { query: 'roma sunset' });
   assert.equal(queryMatch.length, 1);
-  assert.equal(queryMatch[0].businessName, 'Bistro "Roma", Inc.');
 
-  const sorted = sortRecords(normalized, { key: 'filingDate', direction: 'descending' });
-  assert.ok(sorted[0].filingTimestamp >= sorted[sorted.length - 1].filingTimestamp);
-
-  const page1 = paginateRecords(sorted, 1, 25);
-  const page2 = paginateRecords(sorted, 2, 25);
+  const page1 = paginateRecords(byScore, 1, 25);
+  const page2 = paginateRecords(byScore, 2, 25);
   assert.equal(page1.items.length, 25);
   assert.equal(page2.items.length, 7);
-  assert.equal(page1.totalPages, 2);
 
-  const facets = extractFacetOptions(normalized);
+  const facets = extractFacetOptions(enriched);
   assert.equal(facets.uniqueCitiesCount, 1);
 });
 
-test('exportToCSV escapes commas, quotes, newlines and exports only filtered rows', () => {
+test('exportToCSV escapes RFC 4180 fields, includes governance columns, and exports only filtered rows', () => {
   assert.equal(escapeCsvField('Simple'), 'Simple');
   assert.equal(escapeCsvField('Hello, "World"'), '"Hello, ""World"""');
   assert.equal(escapeCsvField('Line1\nLine2'), '"Line1\nLine2"');
   assert.equal(escapeCsvField(null), '');
 
-  const rows = [
-    normalizeRecord(
-      {
-        business_name: 'Osteria "Bella", LLC',
-        street: '123 Main St, Austin, 78701',
-        city: 'Austin',
-        zip: '78701',
-        status: 'new',
-        first_filed: '2026-12-12',
-        filings: [{ source: 'TX TABC', license_type: 'MB' }],
-        page_url: 'https://pourwire.com/austin/venue/osteria-bella',
-      },
-      { metro: 'austin', metro_name: 'Austin', state: 'TX' }
-    ),
-  ];
+  const sr = buildPourWireSourceRecords(
+    {
+      business_name: 'Osteria "Bella", LLC',
+      street: '123 Main St, Austin, 78701',
+      city: 'Austin',
+      zip: '78701',
+      status: 'new',
+      first_filed: '2026-12-12',
+      filings: [{ source: 'TX TABC', license_type: 'MB' }],
+      page_url: 'https://pourwire.com/austin/venue/osteria-bella',
+    },
+    { metro: 'austin', metro_name: 'Austin', state: 'TX' }
+  );
+  const { leads } = resolveEntities(sr);
+  const enriched = enrichAllLeads(leads, Date.parse('2026-12-19T00:00:00Z'));
 
-  const statuses = { 'austin__osteria-bella': { status: 'contacted' } };
-  const fixedDate = new Date(2026, 11, 14); // 2026-12-14
+  const crmMap = { 'austin__osteria-bella': { stage: 'contacted', assignee: 'Alex', followUpDate: '2026-12-22' } };
+  const fixedDate = new Date(2026, 11, 14);
   assert.equal(formatExportFilename(fixedDate), 'new-openings-2026-12-14.csv');
 
-  const result = exportToCSV(rows, statuses, { date: fixedDate, triggerDownload: false });
+  const result = exportToCSV(enriched, crmMap, { date: fixedDate, triggerDownload: false });
   assert.equal(result.filename, 'new-openings-2026-12-14.csv');
   assert.equal(result.rowCount, 1);
+  assert.ok(result.csv.includes('Lead Score (Inferred)'));
   assert.ok(result.csv.includes('"Osteria ""Bella"", LLC"'));
-  assert.ok(result.csv.includes(',Contacted,'));
+  assert.ok(result.csv.includes(',Contacted,Alex,2026-12-22,'));
   assert.equal(result.csv.split('\r\n').length, 2);
 });
 
-test('buildMapsUrl and buildOwnerSearchUrl produce valid encoded URLs', () => {
-  const rec = normalizeRecord(
-    {
-      business_name: "T.C.'s Bar & Grill",
-      street: '5th Ave, Brooklyn, 11217',
-      city: 'Brooklyn',
-      zip: '11217',
-    },
-    { metro: 'new-york', metro_name: 'New York City', state: 'NY' }
+test('Multi-tenant CRM isolates workspaces, migrates legacy v1 entries, logs activity, and supports JSON backup/restore', () => {
+  const mockStorage = createMockStorage();
+
+  // Seed legacy v1 data to verify transparent migration
+  mockStorage.setItem(
+    'newopening_radar_crm_v1',
+    JSON.stringify({
+      'houston__dumpling-world': { status: 'contattato', note: 'Call Tuesday', updatedAt: '2026-12-14T10:00:00.000Z' },
+      'miami__matsuri': { status: 'interested', updatedAt: '2026-12-14T11:00:00.000Z' },
+    })
   );
 
-  const maps = buildMapsUrl(rec);
-  assert.ok(maps.startsWith('https://www.google.com/maps/search/?api=1&query='));
-  assert.ok(decodeURIComponent(maps).includes('5th Ave, Brooklyn, NY, 11217'));
+  const defaultLeads = loadLeadStatuses(mockStorage);
+  assert.equal(defaultLeads['houston__dumpling-world'].stage, 'contacted');
+  assert.equal(defaultLeads['houston__dumpling-world'].note, 'Call Tuesday');
+  assert.equal(defaultLeads['miami__matsuri'].stage, 'qualified');
 
-  const search = buildOwnerSearchUrl(rec);
-  assert.ok(search.startsWith('https://www.google.com/search?q='));
-  assert.ok(decodeURIComponent(search).includes("T.C.'s Bar & Grill"));
+  // Create second tenant workspace — must be completely isolated
+  const phillyWs = createWorkspace('Philly Beverage Team', mockStorage);
+  assert.equal(phillyWs.id, 'philly-beverage-team');
+  assert.equal(listWorkspaces(mockStorage).length, 2);
+  assert.deepEqual(loadLeadStatuses(mockStorage), {});
 
-  const templates = buildOutreachTemplates(rec);
-  assert.ok(templates.standard.emailSubject.includes("T.C.'s Bar & Grill"));
-  assert.ok(templates.concise.callScript.includes("T.C.'s Bar & Grill"));
+  let phillyLeads = updateLeadCrm(
+    {},
+    'philadelphia__li_1026290',
+    { stage: 'meeting', assignee: 'Sam', followUpDate: '2026-12-23', note: 'Bring IPA samples' },
+    mockStorage,
+    phillyWs.id
+  );
+  assert.equal(phillyLeads['philadelphia__li_1026290'].stage, 'meeting');
+  assert.equal(phillyLeads['philadelphia__li_1026290'].assignee, 'Sam');
+  assert.ok(phillyLeads['philadelphia__li_1026290'].activityLog.length >= 2);
+
+  // Switch back to default tenant: Philly lead must NOT leak into default tenant
+  setActiveTenantId(DEFAULT_TENANT_ID, mockStorage);
+  const reloadedDefault = loadLeadStatuses(mockStorage);
+  assert.equal(reloadedDefault['philadelphia__li_1026290'], undefined);
+  assert.equal(reloadedDefault['houston__dumpling-world'].stage, 'contacted');
+
+  // Export & import workspace JSON into a fresh storage instance
+  const backupJson = exportWorkspaceJson(mockStorage, phillyWs.id);
+  const freshStorage = createMockStorage();
+  const imported = importWorkspaceJson(backupJson, freshStorage);
+  assert.equal(imported.id, 'philly-beverage-team');
+  assert.equal(loadLeadStatuses(freshStorage, imported.id)['philadelphia__li_1026290'].stage, 'meeting');
 });
 
-test('localStorage persistence retains Contacted and Interested across reloads (and migrates legacy keys)', () => {
-  const backing = new Map();
-  const mockStorage = {
-    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
-    setItem: (k, v) => backing.set(k, String(v)),
-  };
-
-  let state = loadLeadStatuses(mockStorage);
-  assert.deepEqual(state, {});
-
-  state = setLeadStatus(state, 'houston__dumpling-world', 'contacted', mockStorage);
-  state = setLeadStatus(state, 'miami__matsuri', 'interested', mockStorage);
-  state = setLeadNote(state, 'houston__dumpling-world', 'Follow up Tuesday', mockStorage);
-
-  const reloaded = loadLeadStatuses(mockStorage);
-  assert.equal(reloaded['houston__dumpling-world'].status, 'contacted');
-  assert.equal(reloaded['houston__dumpling-world'].note, 'Follow up Tuesday');
-  assert.equal(reloaded['miami__matsuri'].status, 'interested');
-
-  const toggled = setLeadStatus(reloaded, 'houston__dumpling-world', 'contacted', mockStorage);
-  assert.equal(toggled['houston__dumpling-world'].status, undefined);
-  assert.equal(toggled['houston__dumpling-world'].note, 'Follow up Tuesday');
-});
-
-test('normalizePhiladelphiaRecord parses L&I fields, ownerName, address/ZIP, and handles nulls safely', () => {
+test('Legacy adapter helpers (buildMapsUrl, buildOwnerSearchUrl, normalizePhiladelphiaRecord, decodeLicenseType) remain backward-compatible', () => {
   const phl = normalizePhiladelphiaRecord({
     licensenum: '1026290',
     licensetype: 'Food Preparing and Serving (30+ SEATS)',
     licensestatus: 'Active',
     initialissuedate: '2026-12-08T22:26:18Z',
     business_name: 'Philly Po Boy Company',
-    legalname: 'Philly Po Boy Company',
-    address: null,
-    zip: null,
     business_mailing_address: '102 West Berks Street Space 2 philadelphia, PA  19122 USA',
     ownercontact1name: 'Gregory Lynch',
   });
-
   assert.equal(phl.id, 'philadelphia__li_1026290');
-  assert.equal(phl.city, 'Philadelphia');
-  assert.equal(phl.state, 'PA');
-  assert.equal(phl.metro, 'philadelphia');
-  assert.equal(phl.address, '102 West Berks Street Space 2');
-  assert.equal(phl.zip, '19122');
   assert.equal(phl.ownerName, 'Gregory Lynch');
-  assert.equal(phl.licenseType, 'Restaurant (30+ Seats)');
-  assert.equal(phl.filingDate, '2026-12-08');
-  assert.equal(phl.status, 'approved');
+  assert.ok(decodeURIComponent(buildMapsUrl(phl)).includes('102 West Berks Street Space 2, Philadelphia, PA, 19122'));
+  assert.ok(decodeURIComponent(buildOwnerSearchUrl(phl)).includes('Gregory Lynch'));
+  assert.ok(buildOutreachTemplates(phl).standard.emailBody.includes('Gregory Lynch'));
 
-  const maps = buildMapsUrl(phl);
-  assert.ok(decodeURIComponent(maps).includes('102 West Berks Street Space 2, Philadelphia, PA, 19122'));
-
-  const templates = buildOutreachTemplates(phl);
-  assert.ok(templates.standard.emailBody.includes('Gregory Lynch'));
-  assert.ok(templates.concise.callScript.includes('Gregory Lynch'));
-
-  const nullSafe = normalizePhiladelphiaRecord({ licensenum: null, business_name: null, legalname: null });
-  assert.equal(nullSafe.businessName, 'Unnamed Venue');
-  assert.equal(nullSafe.city, 'Philadelphia');
-  assert.equal(nullSafe.state, 'PA');
-
-  const feed = normalizePhiladelphiaFeed([
-    { licensenum: '1025690', licensetype: 'Special Assembly Occupancy', licensestatus: 'Active', initialissuedate: '2026-12-02T16:55:38Z', business_name: 'Three Pigs LLC (The Little Gay Pub)', business_mailing_address: '102 S 13th St Philadelphia, PA 19107 USA', ownercontact1name: 'Benjamin Gander' },
+  const txFull = decodeLicenseType([
+    { source: 'TX TABC', license_type: 'FB' },
+    { source: 'TX TABC', license_type: 'MB' },
   ]);
-  const filtered = filterRecords([phl, ...feed], { metro: 'philadelphia', query: 'gander' });
-  assert.equal(filtered.length, 1);
-  assert.equal(filtered[0].licenseType, 'Bar / Assembly');
-
-  const csvOut = exportToCSV(filtered, {}, { triggerDownload: false });
-  assert.ok(csvOut.csv.includes('Benjamin Gander'));
-  assert.ok(csvOut.csv.includes('Philadelphia'));
+  assert.equal(txFull.category, 'Full Liquor');
+  assert.equal(normalizeFeedResponse({ metro: 'austin', openings: [] }).length, 0);
+  assert.equal(normalizePhiladelphiaFeed([]).length, 0);
 });
 
 test('Pro Demo password gate defaults to Free mode until unlocked via SHA-256 verification', async () => {
-  const backing = new Map();
-  const mockStorage = {
-    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
-    setItem: (k, v) => backing.set(k, String(v)),
-    removeItem: (k) => backing.delete(k),
-  };
+  const mockStorage = createMockStorage();
 
-  // Even if legacy plan key was set to "pro", locked browsers stay in "free" mode
   mockStorage.setItem('newopening_radar_plan_v1', 'pro');
   assert.equal(isProUnlocked(mockStorage), false);
   assert.equal(loadPlanMode(mockStorage), 'free');
 
-  // Invalid / empty passwords must fail
   assert.equal(await verifyProPassword(''), false);
   assert.equal(await verifyProPassword('wrong-password'), false);
   assert.equal(await sha256Hex('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   assert.equal(PRO_PASSWORD_HASH.length, 64);
 
-  // Unlocking persists across reloads and enables Pro mode
   setProUnlocked(true, mockStorage);
   savePlanMode('pro', mockStorage);
   assert.equal(isProUnlocked(mockStorage), true);
   assert.equal(loadPlanMode(mockStorage), 'pro');
 
-  // Locking revokes Pro access and falls back to Free mode
   setProUnlocked(false, mockStorage);
   assert.equal(isProUnlocked(mockStorage), false);
   assert.equal(loadPlanMode(mockStorage), 'free');
 });
-

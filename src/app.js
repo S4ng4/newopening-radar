@@ -1,5 +1,5 @@
 /**
- * NewOpening Radar — Main SPA Controller (English UI).
+ * NewOpening Radar — Main SPA Controller (Milestone 1: BI, Data Governance & Multi-Tenant CRM).
  */
 
 import {
@@ -8,6 +8,7 @@ import {
   buildOwnerSearchUrl,
 } from './adapter.js';
 import { fetchAllOpenings } from './api.js';
+import { verifyProPassword } from './auth.js';
 import { exportToCSV } from './csv.js';
 import {
   extractFacetOptions,
@@ -15,33 +16,50 @@ import {
   paginateRecords,
   sortRecords,
 } from './filters.js';
-import { verifyProPassword } from './auth.js';
+import { describeQualityFlag } from './records.js';
 import {
+  createWorkspace,
+  exportWorkspaceJson,
+  getActiveTenantId,
+  importWorkspaceJson,
   isProUnlocked,
+  listWorkspaces,
   loadLeadStatuses,
   loadPlanMode,
   savePlanMode,
-  setLeadNote,
+  setActiveTenantId,
   setLeadStatus,
   setProUnlocked,
+  updateLeadCrm,
 } from './storage.js';
 
 const PAGE_SIZE = 25;
 const FREE_LIMIT = 15;
 
+const STAGE_BADGE_META = {
+  qualified: { label: '★ Qualified', cls: 'badge-crm-qualified' },
+  contacted: { label: '✓ Contacted', cls: 'badge-crm-contacted' },
+  meeting: { label: '◷ Meeting', cls: 'badge-crm-meeting' },
+  won: { label: '◆ Won', cls: 'badge-crm-won' },
+  disqualified: { label: '✕ Disqualified', cls: 'badge-crm-disqualified' },
+};
+
 const state = {
   allRecords: [],
+  pipelineStats: { totalSourceRecords: 0, resolvedLeads: 0, mergedDuplicates: 0 },
   fetchedAt: null,
   sourceMode: 'loading',
   metrosLoaded: 0,
+  tenantId: getActiveTenantId(),
   leadStatuses: loadLeadStatuses(),
   proUnlocked: isProUnlocked(),
-  planMode: loadPlanMode(), // 'free' by default until Pro Demo unlocked
+  planMode: loadPlanMode(),
   filters: {
     query: '',
     metro: 'all',
     licenseType: 'all',
     status: 'all',
+    scoreTier: 'all',
     crmTag: 'all',
   },
   sort: {
@@ -50,18 +68,20 @@ const state = {
   },
   page: 1,
   activeLeadId: null,
-  templateType: 'email', // 'email' | 'call'
-  templateTone: 'standard', // 'standard' | 'concise'
+  templateType: 'email',
+  templateTone: 'standard',
 };
 
-// DOM References
 const el = {
+  workspaceSelect: document.getElementById('workspace-select'),
+  btnManageWorkspace: document.getElementById('btn-manage-workspace'),
   sourceBadge: document.getElementById('feed-source-badge'),
   sourceText: document.getElementById('feed-source-text'),
   btnPlanFree: document.getElementById('btn-plan-free'),
   btnPlanPro: document.getElementById('btn-plan-pro'),
   proLockIcon: document.getElementById('pro-lock-icon'),
   btnLockPro: document.getElementById('btn-lock-pro'),
+  btnThemeToggle: document.getElementById('btn-theme-toggle'),
   btnRefresh: document.getElementById('btn-refresh'),
   freeBanner: document.getElementById('free-tier-banner'),
   btnUnlockPro: document.getElementById('btn-unlock-pro'),
@@ -69,6 +89,9 @@ const el = {
   kpiTotal: document.getElementById('kpi-total-openings'),
   kpiFilteredNote: document.getElementById('kpi-filtered-note'),
   kpiStatusBreakdown: document.getElementById('kpi-status-breakdown'),
+  kpiHotLeads: document.getElementById('kpi-hot-leads'),
+  kpiQualityAvg: document.getElementById('kpi-quality-avg'),
+  kpiDedupeNote: document.getElementById('kpi-dedupe-note'),
   kpiCities: document.getElementById('kpi-cities-count'),
   kpiMetrosBadge: document.getElementById('kpi-metros-badge'),
   kpiUpdated: document.getElementById('kpi-last-updated'),
@@ -78,6 +101,7 @@ const el = {
   filterSearch: document.getElementById('filter-search'),
   filterMetro: document.getElementById('filter-metro'),
   filterLicense: document.getElementById('filter-license'),
+  filterScore: document.getElementById('filter-score'),
   filterCrm: document.getElementById('filter-crm'),
   btnResetFilters: document.getElementById('btn-reset-filters'),
   btnEmptyReset: document.getElementById('btn-empty-reset'),
@@ -100,19 +124,36 @@ const el = {
   drawerBadges: document.getElementById('drawer-badges'),
   drawerTitle: document.getElementById('drawer-title'),
   drawerLegal: document.getElementById('drawer-legal-name'),
+  drawerWorkspaceName: document.getElementById('drawer-workspace-name'),
+  drawerStageSelect: document.getElementById('drawer-stage-select'),
+  drawerAssigneeInput: document.getElementById('drawer-assignee-input'),
+  drawerFollowUpInput: document.getElementById('drawer-followup-input'),
   drawerBtnInteresting: document.getElementById('drawer-btn-interesting'),
   drawerBtnContacted: document.getElementById('drawer-btn-contacted'),
   drawerLinkMaps: document.getElementById('drawer-link-maps'),
   drawerLinkGoogle: document.getElementById('drawer-link-google'),
   drawerLinkPourwire: document.getElementById('drawer-link-pourwire'),
   drawerNoteInput: document.getElementById('drawer-note-input'),
+  drawerActivityWrap: document.getElementById('drawer-activity-wrap'),
+  drawerActivityLog: document.getElementById('drawer-activity-log'),
+  drawerScoreCard: document.getElementById('drawer-score-card'),
+  drawerInsightsList: document.getElementById('drawer-insights-list'),
   drawerFacts: document.getElementById('drawer-facts'),
+  drawerSourceCount: document.getElementById('drawer-source-count'),
+  drawerSourceRecords: document.getElementById('drawer-source-records'),
   drawerRawJson: document.getElementById('drawer-raw-json'),
   templateSubjectWrap: document.getElementById('template-subject-wrap'),
   templateSubjectText: document.getElementById('template-subject-text'),
   templateBodyText: document.getElementById('template-body-text'),
   btnCopyTemplate: document.getElementById('btn-copy-template'),
   btnMailtoTemplate: document.getElementById('btn-mailto-template'),
+
+  workspaceDialog: document.getElementById('workspace-dialog'),
+  btnCloseWorkspace: document.getElementById('btn-close-workspace'),
+  workspaceCreateForm: document.getElementById('workspace-create-form'),
+  workspaceNameInput: document.getElementById('workspace-name-input'),
+  btnExportWorkspace: document.getElementById('btn-export-workspace'),
+  inputImportWorkspace: document.getElementById('input-import-workspace'),
 
   proAuthDialog: document.getElementById('pro-auth-dialog'),
   proAuthForm: document.getElementById('pro-auth-form'),
@@ -184,9 +225,73 @@ function licenseBadgeClass(category) {
   }
 }
 
-/**
- * Compute currently visible dataset (respecting plan mode + filters + sort).
- */
+function scoreBadgeClass(tier) {
+  if (tier === 'Hot') return 'score-hot';
+  if (tier === 'Warm') return 'score-warm';
+  return 'score-monitor';
+}
+
+/* ---------------- Theme Toggle (Modern Web Guidance two-state override) ---------------- */
+
+function getSystemColorScheme() {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function getEffectiveColorScheme() {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta?.content === 'dark' || meta?.content === 'light') return meta.content;
+  return getSystemColorScheme();
+}
+
+function applyColorScheme(value) {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.content = value === 'dark' || value === 'light' ? value : 'light dark';
+  }
+  const current = getEffectiveColorScheme();
+  el.btnThemeToggle.setAttribute(
+    'aria-label',
+    current === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+  );
+}
+
+function toggleColorScheme() {
+  const rendered = getEffectiveColorScheme();
+  const target = rendered === 'dark' ? 'light' : 'dark';
+  const sys = getSystemColorScheme();
+  try {
+    if (target === sys) {
+      localStorage.removeItem('color-scheme');
+      applyColorScheme('light dark');
+    } else {
+      localStorage.setItem('color-scheme', target);
+      applyColorScheme(target);
+    }
+  } catch {
+    applyColorScheme(target);
+  }
+}
+
+/* ---------------- Workspace / Multi-Tenant UI ---------------- */
+
+function renderWorkspacesSelect() {
+  const workspaces = listWorkspaces();
+  el.workspaceSelect.innerHTML = '';
+  for (const ws of workspaces) {
+    const opt = document.createElement('option');
+    opt.value = ws.id;
+    opt.textContent = `${ws.name} (${ws.leadCount})`;
+    el.workspaceSelect.appendChild(opt);
+  }
+  el.workspaceSelect.value = state.tenantId;
+  const activeWs = workspaces.find((w) => w.id === state.tenantId);
+  if (el.drawerWorkspaceName) {
+    el.drawerWorkspaceName.textContent = activeWs?.name || 'Default Team';
+  }
+}
+
+/* ---------------- Filtering, Facets & KPIs ---------------- */
+
 function getProcessedRows() {
   const sortedAll = sortRecords(state.allRecords, state.sort);
   const filtered = filterRecords(sortedAll, state.filters, state.leadStatuses);
@@ -210,18 +315,16 @@ function hasActiveFilters() {
     state.filters.metro !== 'all' ||
     state.filters.licenseType !== 'all' ||
     state.filters.status !== 'all' ||
+    state.filters.scoreTier !== 'all' ||
     state.filters.crmTag !== 'all'
   );
 }
 
-/**
- * Populate metro and license dropdowns from loaded dataset.
- */
 function populateFacetSelects() {
   const { metros, licenseTypes } = extractFacetOptions(state.allRecords);
 
   const prevMetro = state.filters.metro;
-  el.filterMetro.innerHTML = '<option value="all">All cities / metro areas</option>';
+  el.filterMetro.innerHTML = '<option value="all">All metros</option>';
   for (const m of metros) {
     const opt = document.createElement('option');
     opt.value = m.slug;
@@ -231,7 +334,7 @@ function populateFacetSelects() {
   el.filterMetro.value = metros.some((m) => m.slug === prevMetro) ? prevMetro : 'all';
 
   const prevLic = state.filters.licenseType;
-  el.filterLicense.innerHTML = '<option value="all">All license types</option>';
+  el.filterLicense.innerHTML = '<option value="all">All license classes</option>';
   for (const lic of licenseTypes) {
     const opt = document.createElement('option');
     opt.value = lic.value;
@@ -241,70 +344,73 @@ function populateFacetSelects() {
   el.filterLicense.value = licenseTypes.some((l) => l.value === prevLic) ? prevLic : 'all';
 }
 
-/**
- * Render Top Bar KPI cards.
- */
 function renderKpis(processed) {
   const total = state.allRecords.length;
   const facets = extractFacetOptions(state.allRecords);
 
   let countNew = 0;
   let countApproved = 0;
+  let hotCount = 0;
+  let qualitySum = 0;
   let latestTs = 0;
   let latestIso = null;
 
   for (const rec of state.allRecords) {
     if (rec.status === 'new') countNew += 1;
     if (rec.status === 'approved') countApproved += 1;
+    if ((rec.leadScore || 0) >= 75) hotCount += 1;
+    qualitySum += rec.dataQuality?.score || 0;
     if (rec.filingTimestamp > latestTs) {
       latestTs = rec.filingTimestamp;
       latestIso = rec.filingDate;
     }
   }
 
-  let contactedCount = 0;
-  let interestingCount = 0;
+  const avgQuality = total > 0 ? Math.round(qualitySum / total) : 0;
+
+  const stageCounts = { qualified: 0, contacted: 0, meeting: 0, won: 0 };
   for (const entry of Object.values(state.leadStatuses)) {
-    if (entry?.status === 'contacted') contactedCount += 1;
-    if (entry?.status === 'interested') interestingCount += 1;
+    const st = entry?.stage || entry?.status;
+    if (st && Object.prototype.hasOwnProperty.call(stageCounts, st)) {
+      stageCounts[st] += 1;
+    }
   }
 
   el.kpiTotal.textContent = String(total);
   el.kpiFilteredNote.textContent = hasActiveFilters()
     ? `${processed.totalMatched} filtered`
-    : `${countNew} new`;
-  el.kpiStatusBreakdown.textContent = `${countNew} new filings · ${countApproved} approved`;
+    : `${countNew} pending`;
+  el.kpiStatusBreakdown.textContent = `${state.pipelineStats.totalSourceRecords || total} source records · ${countApproved} issued`;
+
+  el.kpiHotLeads.textContent = String(hotCount);
+  el.kpiQualityAvg.textContent = `Quality ${avgQuality}/100`;
+  el.kpiDedupeNote.textContent = `Inferred score · ${state.pipelineStats.mergedDuplicates || 0} duplicates merged`;
 
   el.kpiCities.textContent = String(facets.uniqueCitiesCount);
   el.kpiMetrosBadge.textContent = `${state.metrosLoaded || facets.metros.length} US metros`;
 
   el.kpiUpdated.textContent = formatSyncTimeUS(state.fetchedAt);
-  el.kpiLatestFiling.textContent = latestIso ? `Latest filing: ${formatDateUS(latestIso)}` : 'Live Feeds';
-  el.kpiCrmSummary.textContent = `${contactedCount} Contacted · ${interestingCount} Interested saved locally`;
+  el.kpiLatestFiling.textContent = latestIso ? `Latest: ${formatDateUS(latestIso)}` : 'Live Feeds';
+  el.kpiCrmSummary.textContent = `${stageCounts.qualified} Qualified · ${stageCounts.contacted} Contacted · ${stageCounts.meeting} Meeting · ${stageCounts.won} Won`;
 }
 
-/**
- * Render loading skeleton while fetching.
- */
 function renderSkeleton() {
   const rows = [];
   for (let i = 0; i < 8; i += 1) {
     rows.push(`
       <tr class="skeleton-row">
-        <td><div class="skeleton-bar" style="width: 75%"></div></td>
-        <td><div class="skeleton-bar" style="width: 85%"></div></td>
-        <td><div class="skeleton-bar" style="width: 60%"></div></td>
+        <td><div class="skeleton-bar" style="width: 44px"></div></td>
+        <td><div class="skeleton-bar" style="width: 78%"></div></td>
+        <td><div class="skeleton-bar" style="width: 82%"></div></td>
+        <td><div class="skeleton-bar" style="width: 65%"></div></td>
         <td><div class="skeleton-bar" style="width: 55%"></div></td>
-        <td><div class="skeleton-bar" style="width: 70%; margin-left: auto"></div></td>
+        <td><div class="skeleton-bar" style="width: 75%; margin-left: auto"></div></td>
       </tr>
     `);
   }
   el.tbody.innerHTML = rows.join('');
 }
 
-/**
- * Render table rows, pagination, plan controls, and KPIs.
- */
 function render() {
   const processed = getProcessedRows();
   const paginated = paginateRecords(processed.rows, state.page, PAGE_SIZE);
@@ -319,6 +425,7 @@ function render() {
   el.btnLockPro.hidden = !state.proUnlocked;
   el.freeBanner.hidden = !isFree;
 
+  renderWorkspacesSelect();
   renderKpis(processed);
 
   el.btnResetFilters.hidden = !hasActiveFilters();
@@ -353,34 +460,37 @@ function render() {
   el.emptyState.hidden = true;
   el.paginationBar.hidden = false;
 
-  const html = paginated.items.map((rec) => {
-    const crmStatus = state.leadStatuses[rec.id]?.status || '';
+  el.tbody.innerHTML = paginated.items.map((rec) => {
+    const crm = state.leadStatuses[rec.id] || {};
+    const stage = crm.stage || crm.status || '';
+    const stageMeta = STAGE_BADGE_META[stage];
     const mapsUrl = buildMapsUrl(rec);
     const searchUrl = buildOwnerSearchUrl(rec);
     const isSelected = state.activeLeadId === rec.id;
-
-    const crmBadgeHtml = crmStatus === 'contacted'
-      ? '<span class="badge badge-crm-contattato">✓ Contacted</span>'
-      : crmStatus === 'interested'
-        ? '<span class="badge badge-crm-interessante">★ Interested</span>'
-        : '';
+    const qTier = (rec.dataQuality?.tier || 'Medium').toLowerCase();
 
     const rowClasses = [
-      crmStatus === 'contacted' ? 'is-contacted' : '',
+      stage === 'contacted' || stage === 'won' ? 'is-contacted' : '',
       isSelected ? 'is-selected' : '',
     ].filter(Boolean).join(' ');
 
     return `
       <tr data-lead-id="${escapeHtml(rec.id)}" class="${rowClasses}">
+        <td>
+          <span class="score-pill ${scoreBadgeClass(rec.scoreTier)}" title="Inferred lead score: ${rec.leadScore}/100 (${rec.scoreTier})">${rec.leadScore ?? '—'}</span>
+          <span class="score-tier-sub">${escapeHtml(rec.scoreTier || 'N/A')}</span>
+        </td>
         <th scope="row">
           <div class="venue-cell">
             <div class="venue-name-row">
               <span class="venue-name">${escapeHtml(rec.businessName)}</span>
-              ${crmBadgeHtml}
+              ${stageMeta ? `<span class="badge ${stageMeta.cls}">${stageMeta.label}</span>` : ''}
             </div>
             <div class="venue-meta">
+              <span class="quality-dot quality-${qTier}" title="Data quality: ${rec.dataQuality?.score ?? 0}/100 (${rec.dataQuality?.tier || 'Medium'})"></span>
               <span>${escapeHtml(rec.venueTypeLabel)}</span>
-              ${rec.legalName && rec.legalName.toLowerCase() !== rec.businessName.toLowerCase()
+              ${rec.ownerName ? `<span>· ${escapeHtml(rec.ownerName)}</span>` : ''}
+              ${!rec.ownerName && rec.legalName && rec.legalName.toLowerCase() !== rec.businessName.toLowerCase()
                 ? `<span>· ${escapeHtml(rec.legalName)}</span>`
                 : ''}
             </div>
@@ -397,7 +507,10 @@ function render() {
         </td>
         <td>
           <div class="license-cell">
-            <span class="badge ${licenseBadgeClass(rec.licenseType)}">${escapeHtml(rec.licenseType)}</span>
+            <div class="license-top-row">
+              <span class="badge ${licenseBadgeClass(rec.licenseType)}">${escapeHtml(rec.licenseType)}</span>
+              <span class="inferred-tag" title="Inferred from administrative filing code">Inf</span>
+            </div>
             <div class="license-sub">
               <span class="code-chip">${escapeHtml(rec.licenseCode)}</span>
               <span class="badge badge-status-${escapeHtml(rec.status)}">${escapeHtml(rec.statusLabel)}</span>
@@ -406,29 +519,32 @@ function render() {
         </td>
         <td>
           <div class="date-cell">
-            <time class="date-main" datetime="${escapeHtml(rec.filingDate || '')}">${escapeHtml(formatDateUS(rec.filingDate))}</time>
-            <span class="date-sub">${rec.estimatedOpening ? `Est. opening: ${escapeHtml(rec.estimatedOpening)}` : 'Opening date TBD'}</span>
+            <div class="date-top-row">
+              <time class="date-main" datetime="${escapeHtml(rec.filingDate || '')}">${escapeHtml(formatDateUS(rec.filingDate))}</time>
+              <span class="code-chip" title="Traceable administrative source records">${rec.sourceCount || 1} src</span>
+            </div>
+            <span class="date-sub">${escapeHtml(rec.estimatedOpening || 'Timeline unknown')}</span>
           </div>
         </td>
         <td class="col-actions">
           <div class="actions-row" data-no-row-click="true">
             <button
               type="button"
-              class="action-icon-btn ${crmStatus === 'interested' ? 'is-interesting-active' : ''}"
-              data-row-crm="interested"
+              class="action-icon-btn ${stage === 'qualified' ? 'is-interesting-active' : ''}"
+              data-row-crm="qualified"
               data-lead-id="${escapeHtml(rec.id)}"
-              title="Mark as Interested"
-              aria-label="Mark ${escapeHtml(rec.businessName)} as Interested"
-              aria-pressed="${crmStatus === 'interested'}"
+              title="Mark as Qualified"
+              aria-label="Mark ${escapeHtml(rec.businessName)} as Qualified"
+              aria-pressed="${stage === 'qualified'}"
             >★</button>
             <button
               type="button"
-              class="action-icon-btn ${crmStatus === 'contacted' ? 'is-contacted-active' : ''}"
+              class="action-icon-btn ${stage === 'contacted' ? 'is-contacted-active' : ''}"
               data-row-crm="contacted"
               data-lead-id="${escapeHtml(rec.id)}"
               title="Mark as Contacted"
               aria-label="Mark ${escapeHtml(rec.businessName)} as Contacted"
-              aria-pressed="${crmStatus === 'contacted'}"
+              aria-pressed="${stage === 'contacted'}"
             >✓</button>
             <a
               class="action-icon-btn"
@@ -438,7 +554,7 @@ function render() {
               title="Open location in Google Maps"
               aria-label="Open ${escapeHtml(rec.businessName)} in Google Maps"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
                 <circle cx="12" cy="10" r="3"/>
               </svg>
@@ -451,7 +567,7 @@ function render() {
               title="Search owner / website on Google"
               aria-label="Search owner or website for ${escapeHtml(rec.businessName)} on Google"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"/>
                 <path d="m21 21-4.3-4.3"/>
               </svg>
@@ -462,7 +578,6 @@ function render() {
     `;
   }).join('');
 
-  el.tbody.innerHTML = html;
   renderPagination(paginated);
 }
 
@@ -497,9 +612,7 @@ function renderPagination(paginated) {
 }
 
 function buildPageNumbers(current, total) {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
   const pages = [1];
   if (current > 3) pages.push('...');
   const start = Math.max(2, current - 1);
@@ -510,14 +623,12 @@ function buildPageNumbers(current, total) {
   return pages;
 }
 
-/* ---------------- Detail Drawer (Native <dialog> + Top-Layer Fallbacks) ---------------- */
+/* ---------------- Native <dialog> Top-Layer Exit Support ---------------- */
 
 let supportsDisplayTransition;
 function canTransitionDisplay() {
   if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
-  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
-    return false;
-  }
+  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
   const probe = document.createElement('div');
   probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
   document.body.appendChild(probe);
@@ -532,27 +643,30 @@ function supportsTopLayerExit() {
   return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
 }
 
-async function closeDrawerAnimated() {
-  if (!el.drawer.open) return;
+async function closeDialogAnimated(dialogEl) {
+  if (!dialogEl?.open) return;
   if (!supportsTopLayerExit()) {
-    el.drawer.setAttribute('data-closing', '');
-    const animations = el.drawer.getAnimations({ subtree: true });
+    dialogEl.setAttribute('data-closing', '');
+    const animations = dialogEl.getAnimations({ subtree: true });
     if (animations.length > 0) {
       await Promise.race([
         Promise.allSettled(animations.map((a) => a.finished)),
-        new Promise((r) => setTimeout(r, 400)),
+        new Promise((r) => setTimeout(r, 350)),
       ]);
     }
-    if (!el.drawer.hasAttribute('data-closing')) return;
-    el.drawer.removeAttribute('data-closing');
+    if (!dialogEl.hasAttribute('data-closing')) return;
+    dialogEl.removeAttribute('data-closing');
   }
-  el.drawer.close();
+  dialogEl.close();
 }
+
+/* ---------------- Detail Drawer Rendering ---------------- */
 
 function renderDrawerContent(rec) {
   if (!rec) return;
   const crmEntry = state.leadStatuses[rec.id] || {};
-  const crmStatus = crmEntry.status || '';
+  const stage = crmEntry.stage || crmEntry.status || 'unworked';
+  const stageMeta = STAGE_BADGE_META[stage];
 
   el.drawerTitle.textContent = rec.businessName;
   el.drawerLegal.textContent = rec.legalName && rec.legalName.toLowerCase() !== rec.businessName.toLowerCase()
@@ -560,16 +674,33 @@ function renderDrawerContent(rec) {
     : `${rec.venueTypeLabel} · ${rec.metroName} (${rec.state || 'US'})`;
 
   el.drawerBadges.innerHTML = `
-    <span class="badge ${licenseBadgeClass(rec.licenseType)}">${escapeHtml(rec.licenseType)} · ${escapeHtml(rec.licenseCode)}</span>
+    <span class="score-pill ${scoreBadgeClass(rec.scoreTier)}">${rec.leadScore ?? '—'}/100</span>
+    <span class="badge ${licenseBadgeClass(rec.licenseType)}">${escapeHtml(rec.licenseType)}</span>
     <span class="badge badge-status-${escapeHtml(rec.status)}">${escapeHtml(rec.statusLabel)}</span>
-    ${crmStatus === 'contacted' ? '<span class="badge badge-crm-contattato">✓ Contacted</span>' : ''}
-    ${crmStatus === 'interested' ? '<span class="badge badge-crm-interessante">★ Interested</span>' : ''}
+    ${stageMeta ? `<span class="badge ${stageMeta.cls}">${stageMeta.label}</span>` : ''}
   `;
 
-  el.drawerBtnInteresting.classList.toggle('is-active-interessante', crmStatus === 'interested');
-  el.drawerBtnInteresting.setAttribute('aria-pressed', String(crmStatus === 'interested'));
-  el.drawerBtnContacted.classList.toggle('is-active-contattato', crmStatus === 'contacted');
-  el.drawerBtnContacted.setAttribute('aria-pressed', String(crmStatus === 'contacted'));
+  el.drawerStageSelect.value = stage || 'unworked';
+  el.drawerAssigneeInput.value = crmEntry.assignee || '';
+  el.drawerFollowUpInput.value = crmEntry.followUpDate || '';
+  el.drawerNoteInput.value = crmEntry.note || '';
+
+  el.drawerBtnInteresting.classList.toggle('is-active-qualified', stage === 'qualified');
+  el.drawerBtnInteresting.setAttribute('aria-pressed', String(stage === 'qualified'));
+  el.drawerBtnContacted.classList.toggle('is-active-contacted', stage === 'contacted');
+  el.drawerBtnContacted.setAttribute('aria-pressed', String(stage === 'contacted'));
+
+  const log = Array.isArray(crmEntry.activityLog) ? crmEntry.activityLog : [];
+  if (log.length > 0) {
+    el.drawerActivityWrap.hidden = false;
+    el.drawerActivityLog.innerHTML = log
+      .slice(0, 8)
+      .map((item) => `<li><span>${escapeHtml(item.detail)}</span><span class="activity-time">${escapeHtml(formatSyncTimeUS(item.timestamp))}</span></li>`)
+      .join('');
+  } else {
+    el.drawerActivityWrap.hidden = true;
+    el.drawerActivityLog.innerHTML = '';
+  }
 
   el.drawerLinkMaps.href = buildMapsUrl(rec);
   el.drawerLinkGoogle.href = buildOwnerSearchUrl(rec);
@@ -581,32 +712,77 @@ function renderDrawerContent(rec) {
     el.drawerLinkPourwire.hidden = true;
   }
 
-  el.drawerNoteInput.value = crmEntry.note || '';
+  // Opening Intelligence & Score Breakdown
+  const scoreObj = rec.inferences?.leadScore || { score: rec.leadScore || 0, tier: rec.scoreTier || 'Monitor', breakdown: [] };
+  const barCls = scoreObj.tier === 'Hot' ? 'is-hot' : scoreObj.tier === 'Warm' ? 'is-warm' : '';
+  el.drawerScoreCard.innerHTML = `
+    <div class="score-header-row">
+      <strong>Commercial Priority: ${scoreObj.score}/100 (${escapeHtml(scoreObj.tier)})</strong>
+      <span class="code-chip">${escapeHtml(rec.signalStage || 'Filing Signal')}</span>
+    </div>
+    <div class="score-bar-track"><div class="score-bar-fill ${barCls}" style="width:${scoreObj.score}%"></div></div>
+    <ul class="score-breakdown">
+      ${(scoreObj.breakdown || []).map((b) => `<li><span><strong>${escapeHtml(b.factor)}:</strong> ${escapeHtml(b.reason)}</span><span class="score-pts">+${b.points}</span></li>`).join('')}
+    </ul>
+  `;
+
+  const insights = rec.inferences?.commercialInsights || [];
+  el.drawerInsightsList.innerHTML = insights
+    .map((ins) => `
+      <li>
+        ${ins.isInferred ? '<span class="inferred-tag">Inferred</span> ' : '<span class="code-chip">Observed</span> '}
+        ${escapeHtml(ins.text)}
+        <span class="insight-evidence">Evidence: ${escapeHtml((ins.evidence || []).join(' · '))}</span>
+      </li>
+    `)
+    .join('');
 
   const facts = [
     ['Address', rec.address],
     ['City & State', `${rec.city}${rec.state ? `, ${rec.state}` : ''}${rec.zip ? ` ${rec.zip}` : ''}`],
     ['Metro Area', rec.metroName],
     ['Filing Date', formatDateUS(rec.filingDate)],
-    ['Estimated Opening', rec.estimatedOpening || 'Not estimated'],
+    ['Est. Window (Inferred)', rec.estimatedOpening || 'Unknown'],
     ...(rec.ownerName ? [['Owner / Contact', rec.ownerName]] : []),
-    ['Signal Confidence', rec.confidence != null ? `${Math.round(rec.confidence * 100)}%` : 'N/A'],
-    ['License Detail', rec.licenseDetail || rec.licenseCode],
-    ['Data Source', rec.source || 'PourWire (pourwire.com)'],
+    ['Data Quality', `${rec.dataQuality?.score ?? 0}/100 (${rec.dataQuality?.tier || 'Medium'})`],
+    ['Last Verified', formatSyncTimeUS(rec.lastVerifiedAt)],
   ];
 
   el.drawerFacts.innerHTML = facts
     .map(([label, val]) => `<div class="fact-item"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(val)}</dd></div>`)
     .join('');
 
+  // Traceable Administrative Source Records
+  const linked = Array.isArray(rec.sourceRecords) ? rec.sourceRecords : [];
+  el.drawerSourceCount.textContent = `${linked.length} record${linked.length === 1 ? '' : 's'}`;
+  el.drawerSourceRecords.innerHTML = linked.map((sr) => `
+    <article class="source-record-card">
+      <div class="source-record-head">
+        <span>${escapeHtml(sr.sourceName)}</span>
+        <span class="code-chip">Quality ${sr.quality?.score ?? 0}/100</span>
+      </div>
+      <div class="source-record-meta">
+        <span>sourceId: ${escapeHtml(sr.sourceId)}</span>
+        <span>recordId: ${escapeHtml(sr.sourceRecordId)}</span>
+        <span>filing: ${escapeHtml(sr.filingCode || sr.filingType || 'N/A')}</span>
+        <span>collected: ${escapeHtml(formatSyncTimeUS(sr.collectedAt))}</span>
+      </div>
+      ${sr.quality?.flags?.length
+        ? `<div class="quality-flags">${sr.quality.flags.map((f) => `<span class="code-chip" title="${escapeHtml(describeQualityFlag(f))}">${escapeHtml(f)}</span>`).join('')}</div>`
+        : '<span class="insight-evidence">All core completeness checks passed.</span>'}
+    </article>
+  `).join('');
+
   renderDrawerTemplate(rec);
   el.drawerRawJson.textContent = JSON.stringify(
     {
-      normalized_id: rec.id,
-      metro: rec.metro,
-      state: rec.state,
-      source: rec.source,
-      ...rec.raw,
+      lead_id: rec.id,
+      entity_key: rec.entityKey,
+      source_ids: rec.sourceIds,
+      collected_at: rec.collectedAt,
+      last_verified_at: rec.lastVerifiedAt,
+      data_quality: rec.dataQuality,
+      original_records: linked.map((sr) => sr.originalRecord),
     },
     null,
     2
@@ -665,6 +841,11 @@ async function loadData(forceRefresh = false) {
   try {
     const result = await fetchAllOpenings({ forceRefresh });
     state.allRecords = result.records;
+    state.pipelineStats = result.stats || {
+      totalSourceRecords: result.records.length,
+      resolvedLeads: result.records.length,
+      mergedDuplicates: 0,
+    };
     state.fetchedAt = result.fetchedAt;
     state.sourceMode = result.mode;
     state.metrosLoaded = result.metrosLoaded;
@@ -680,7 +861,7 @@ async function loadData(forceRefresh = false) {
     populateFacetSelects();
     render();
     if (forceRefresh) {
-      showToast(`Feeds refreshed: ${result.records.length} leads loaded`);
+      showToast(`Feeds refreshed: ${result.records.length} resolved leads`);
     }
   } catch (err) {
     console.error(err);
@@ -698,12 +879,14 @@ function resetAllFilters() {
     metro: 'all',
     licenseType: 'all',
     status: 'all',
+    scoreTier: 'all',
     crmTag: 'all',
   };
   state.page = 1;
   el.filterSearch.value = '';
   el.filterMetro.value = 'all';
   el.filterLicense.value = 'all';
+  el.filterScore.value = 'all';
   el.filterCrm.value = 'all';
   document.querySelectorAll('[data-status-filter]').forEach((btn) => {
     const active = btn.dataset.statusFilter === 'all';
@@ -714,29 +897,79 @@ function resetAllFilters() {
 }
 
 function wireEvents() {
-  el.filterSearch.addEventListener('input', (e) => {
-    state.filters.query = e.target.value;
-    state.page = 1;
-    render();
+  // Theme toggle + cross-tab sync
+  applyColorScheme(document.querySelector('meta[name="color-scheme"]')?.content || 'light dark');
+  el.btnThemeToggle.addEventListener('click', toggleColorScheme);
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'color-scheme') applyColorScheme(e.newValue || 'light dark');
   });
 
-  el.filterMetro.addEventListener('change', (e) => {
-    state.filters.metro = e.target.value;
+  // Multi-Tenant Workspace switching & management
+  el.workspaceSelect.addEventListener('change', (e) => {
+    state.tenantId = setActiveTenantId(e.target.value);
+    state.leadStatuses = loadLeadStatuses(undefined, state.tenantId);
     state.page = 1;
     render();
+    showToast(`Switched workspace to ${el.workspaceSelect.selectedOptions[0]?.textContent || state.tenantId}`);
   });
 
-  el.filterLicense.addEventListener('change', (e) => {
-    state.filters.licenseType = e.target.value;
+  el.btnManageWorkspace.addEventListener('click', () => {
+    el.workspaceNameInput.value = '';
+    if (!el.workspaceDialog.open) el.workspaceDialog.showModal();
+    el.workspaceNameInput.focus();
+  });
+  el.btnCloseWorkspace.addEventListener('click', () => closeDialogAnimated(el.workspaceDialog));
+
+  el.workspaceCreateForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const created = createWorkspace(el.workspaceNameInput.value);
+    if (!created) return;
+    state.tenantId = created.id;
+    state.leadStatuses = loadLeadStatuses(undefined, state.tenantId);
     state.page = 1;
+    closeDialogAnimated(el.workspaceDialog);
     render();
+    showToast(`Created workspace "${created.name}"`);
   });
 
-  el.filterCrm.addEventListener('change', (e) => {
-    state.filters.crmTag = e.target.value;
-    state.page = 1;
-    render();
+  el.btnExportWorkspace.addEventListener('click', () => {
+    const json = exportWorkspaceJson(undefined, state.tenantId);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `newopening-workspace-${state.tenantId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Workspace JSON backup exported');
   });
+
+  el.inputImportWorkspace.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const imported = importWorkspaceJson(text);
+      state.tenantId = imported.id;
+      state.leadStatuses = loadLeadStatuses(undefined, state.tenantId);
+      closeDialogAnimated(el.workspaceDialog);
+      render();
+      showToast(`Imported workspace "${imported.name}"`);
+    } catch {
+      showToast('Invalid workspace JSON file');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  // Filters
+  el.filterSearch.addEventListener('input', (e) => { state.filters.query = e.target.value; state.page = 1; render(); });
+  el.filterMetro.addEventListener('change', (e) => { state.filters.metro = e.target.value; state.page = 1; render(); });
+  el.filterLicense.addEventListener('change', (e) => { state.filters.licenseType = e.target.value; state.page = 1; render(); });
+  el.filterScore.addEventListener('change', (e) => { state.filters.scoreTier = e.target.value; state.page = 1; render(); });
+  el.filterCrm.addEventListener('change', (e) => { state.filters.crmTag = e.target.value; state.page = 1; render(); });
 
   document.querySelectorAll('[data-status-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -754,6 +987,21 @@ function wireEvents() {
   el.btnResetFilters.addEventListener('click', resetAllFilters);
   el.btnEmptyReset.addEventListener('click', resetAllFilters);
 
+  // Plan Switcher + Pro Demo Password Gate
+  const openProAuthDialog = () => {
+    el.proPasswordInput.value = '';
+    el.proPasswordInput.type = 'password';
+    el.proPasswordInput.removeAttribute('aria-invalid');
+    el.proAuthError.hidden = true;
+    el.btnTogglePassword.textContent = 'Show';
+    el.btnTogglePassword.setAttribute('aria-pressed', 'false');
+    if (!el.proAuthDialog.open) {
+      el.proAuthDialog.removeAttribute('data-closing');
+      el.proAuthDialog.showModal();
+    }
+    el.proPasswordInput.focus();
+  };
+
   const switchPlan = (mode) => {
     if (mode === 'pro' && !state.proUnlocked) {
       openProAuthDialog();
@@ -765,6 +1013,7 @@ function wireEvents() {
     render();
     showToast(mode === 'free' ? 'Free Preview active (15 leads)' : 'Pro Demo active (full history)');
   };
+
   el.btnPlanFree.addEventListener('click', () => switchPlan('free'));
   el.btnPlanPro.addEventListener('click', () => switchPlan('pro'));
   el.btnUnlockPro.addEventListener('click', () => switchPlan('pro'));
@@ -778,44 +1027,11 @@ function wireEvents() {
     showToast('Pro Demo locked — returned to Free Preview');
   });
 
-  function openProAuthDialog() {
-    el.proPasswordInput.value = '';
-    el.proPasswordInput.type = 'password';
-    el.proPasswordInput.removeAttribute('aria-invalid');
-    el.proAuthError.hidden = true;
-    el.btnTogglePassword.textContent = 'Show';
-    el.btnTogglePassword.setAttribute('aria-pressed', 'false');
-    el.btnTogglePassword.setAttribute('aria-label', 'Show password');
-    if (!el.proAuthDialog.open) {
-      el.proAuthDialog.removeAttribute('data-closing');
-      el.proAuthDialog.showModal();
-    }
-    el.proPasswordInput.focus();
-  }
-
-  async function closeDialogAnimated(dialogEl) {
-    if (!dialogEl?.open) return;
-    if (!supportsTopLayerExit()) {
-      dialogEl.setAttribute('data-closing', '');
-      const animations = dialogEl.getAnimations({ subtree: true });
-      if (animations.length > 0) {
-        await Promise.race([
-          Promise.allSettled(animations.map((a) => a.finished)),
-          new Promise((r) => setTimeout(r, 400)),
-        ]);
-      }
-      if (!dialogEl.hasAttribute('data-closing')) return;
-      dialogEl.removeAttribute('data-closing');
-    }
-    dialogEl.close();
-  }
-
   el.btnTogglePassword.addEventListener('click', () => {
     const showing = el.proPasswordInput.type === 'text';
     el.proPasswordInput.type = showing ? 'password' : 'text';
     el.btnTogglePassword.textContent = showing ? 'Show' : 'Hide';
     el.btnTogglePassword.setAttribute('aria-pressed', String(!showing));
-    el.btnTogglePassword.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
     el.proPasswordInput.focus();
   });
 
@@ -828,8 +1044,7 @@ function wireEvents() {
 
   el.proAuthForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const candidate = el.proPasswordInput.value;
-    const ok = await verifyProPassword(candidate);
+    const ok = await verifyProPassword(el.proPasswordInput.value);
     if (ok) {
       state.proUnlocked = true;
       setProUnlocked(true);
@@ -849,12 +1064,6 @@ function wireEvents() {
 
   el.btnCloseAuth.addEventListener('click', () => closeDialogAnimated(el.proAuthDialog));
   el.btnCancelAuth.addEventListener('click', () => closeDialogAnimated(el.proAuthDialog));
-  el.proAuthDialog.addEventListener('cancel', (event) => {
-    if (!supportsTopLayerExit()) {
-      event.preventDefault();
-      closeDialogAnimated(el.proAuthDialog);
-    }
-  });
   el.proAuthDialog.addEventListener('close', () => {
     el.proPasswordInput.value = '';
     el.proAuthDialog.returnValue = '';
@@ -876,7 +1085,7 @@ function wireEvents() {
         state.sort.direction = state.sort.direction === 'ascending' ? 'descending' : 'ascending';
       } else {
         state.sort.key = key;
-        state.sort.direction = key === 'filingDate' ? 'descending' : 'ascending';
+        state.sort.direction = (key === 'filingDate' || key === 'leadScore') ? 'descending' : 'ascending';
       }
       state.page = 1;
       render();
@@ -889,32 +1098,20 @@ function wireEvents() {
     if (crmBtn) {
       e.stopPropagation();
       const leadId = crmBtn.dataset.leadId;
-      const targetStatus = crmBtn.dataset.rowCrm;
-      state.leadStatuses = setLeadStatus(state.leadStatuses, leadId, targetStatus);
-      const updatedStatus = state.leadStatuses[leadId]?.status;
+      const targetStage = crmBtn.dataset.rowCrm;
+      state.leadStatuses = setLeadStatus(state.leadStatuses, leadId, targetStage, undefined, state.tenantId);
+      const updated = state.leadStatuses[leadId]?.stage;
       render();
       if (state.activeLeadId === leadId && el.drawer.open) {
-        const rec = state.allRecords.find((r) => r.id === leadId);
-        renderDrawerContent(rec);
+        renderDrawerContent(state.allRecords.find((r) => r.id === leadId));
       }
-      showToast(
-        updatedStatus === 'contacted'
-          ? 'Lead marked as Contacted'
-          : updatedStatus === 'interested'
-            ? 'Lead marked as Interested'
-            : 'CRM status cleared'
-      );
+      showToast(updated ? `Lead stage: ${updated}` : 'Lead reset to unworked');
       return;
     }
 
-    if (e.target.closest('[data-no-row-click]') || e.target.closest('a, button')) {
-      return;
-    }
-
+    if (e.target.closest('[data-no-row-click]') || e.target.closest('a, button')) return;
     const row = e.target.closest('tr[data-lead-id]');
-    if (row) {
-      openDrawer(row.dataset.leadId);
-    }
+    if (row) openDrawer(row.dataset.leadId);
   });
 
   el.btnPrevPage.addEventListener('click', () => {
@@ -930,59 +1127,60 @@ function wireEvents() {
     el.table.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 
-  el.btnCloseDrawer.addEventListener('click', () => closeDrawerAnimated());
-
-  el.drawer.addEventListener('cancel', (event) => {
-    if (!supportsTopLayerExit()) {
-      event.preventDefault();
-      closeDrawerAnimated();
-    }
-  });
-
+  // Drawer close & backdrop fallbacks
+  el.btnCloseDrawer.addEventListener('click', () => closeDialogAnimated(el.drawer));
   el.drawer.addEventListener('close', () => {
     state.activeLeadId = null;
     el.drawer.returnValue = '';
     render();
   });
 
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
-    for (const dialogEl of [el.drawer, el.proAuthDialog]) {
+  for (const dialogEl of [el.drawer, el.proAuthDialog, el.workspaceDialog]) {
+    dialogEl.addEventListener('cancel', (event) => {
+      if (!supportsTopLayerExit()) {
+        event.preventDefault();
+        closeDialogAnimated(dialogEl);
+      }
+    });
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
       const isOutside = (e) => {
         const r = dialogEl.getBoundingClientRect();
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
       };
       let pressedOutside = false;
-      dialogEl.addEventListener('pointerdown', (e) => {
-        pressedOutside = isOutside(e);
-      });
-      dialogEl.addEventListener('pointerup', (e) => {
-        if (pressedOutside && isOutside(e)) closeDialogAnimated(dialogEl);
-      });
+      dialogEl.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e); });
+      dialogEl.addEventListener('pointerup', (e) => { if (pressedOutside && isOutside(e)) closeDialogAnimated(dialogEl); });
     }
   }
+
+  // Drawer CRM Controls
+  const applyDrawerPatch = (patch, toastMsg) => {
+    if (!state.activeLeadId) return;
+    state.leadStatuses = updateLeadCrm(state.leadStatuses, state.activeLeadId, patch, undefined, state.tenantId);
+    const rec = state.allRecords.find((r) => r.id === state.activeLeadId);
+    renderDrawerContent(rec);
+    render();
+    if (toastMsg) showToast(toastMsg);
+  };
+
+  el.drawerStageSelect.addEventListener('change', (e) => applyDrawerPatch({ stage: e.target.value }, `Stage updated: ${e.target.value}`));
+  el.drawerAssigneeInput.addEventListener('change', (e) => applyDrawerPatch({ assignee: e.target.value }, 'Assignee saved'));
+  el.drawerFollowUpInput.addEventListener('change', (e) => applyDrawerPatch({ followUpDate: e.target.value }, 'Follow-up date saved'));
+  el.drawerNoteInput.addEventListener('input', (e) => {
+    if (!state.activeLeadId) return;
+    state.leadStatuses = updateLeadCrm(state.leadStatuses, state.activeLeadId, { note: e.target.value }, undefined, state.tenantId);
+  });
 
   [el.drawerBtnInteresting, el.drawerBtnContacted].forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!state.activeLeadId) return;
-      const targetStatus = btn.dataset.crmAction;
-      state.leadStatuses = setLeadStatus(state.leadStatuses, state.activeLeadId, targetStatus);
+      state.leadStatuses = setLeadStatus(state.leadStatuses, state.activeLeadId, btn.dataset.crmAction, undefined, state.tenantId);
       const rec = state.allRecords.find((r) => r.id === state.activeLeadId);
       renderDrawerContent(rec);
       render();
-      const updatedStatus = state.leadStatuses[state.activeLeadId]?.status;
-      showToast(
-        updatedStatus === 'contacted'
-          ? 'Lead marked as Contacted'
-          : updatedStatus === 'interested'
-            ? 'Lead marked as Interested'
-            : 'CRM status cleared'
-      );
+      const updated = state.leadStatuses[state.activeLeadId]?.stage;
+      showToast(updated ? `Lead stage: ${updated}` : 'Lead reset to unworked');
     });
-  });
-
-  el.drawerNoteInput.addEventListener('input', (e) => {
-    if (!state.activeLeadId) return;
-    state.leadStatuses = setLeadNote(state.leadStatuses, state.activeLeadId, e.target.value);
   });
 
   document.querySelectorAll('[data-tpl-type]').forEach((btn) => {
