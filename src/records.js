@@ -240,6 +240,8 @@ export function buildPourWireSourceRecords(raw, meta = {}, timestamps = {}) {
       city,
       state,
       zip,
+      observedLat: null,
+      observedLng: null,
       sourceUrl: typeof safeRaw.page_url === 'string' && safeRaw.page_url.startsWith('http')
         ? safeRaw.page_url
         : null,
@@ -267,6 +269,13 @@ export function buildPourWireFeedRecords(payload, timestamps = {}) {
   return payload.openings.flatMap((item) => buildPourWireSourceRecords(item, meta, timestamps));
 }
 
+function parseObservedCoord(value, min, max) {
+  if (value === null || value === undefined || value === '') return null;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < min || num > max || Math.abs(num) < 0.0001) return null;
+  return Number(num.toFixed(6));
+}
+
 /**
  * Convert a City of Philadelphia L&I Business License row into a traceable SourceRecord.
  */
@@ -292,6 +301,9 @@ export function buildPhiladelphiaSourceRecord(raw, timestamps = {}) {
     safeRaw.business_mailing_address,
     safeRaw.zip
   );
+
+  const observedLat = parseObservedCoord(safeRaw.lat, -90, 90);
+  const observedLng = parseObservedCoord(safeRaw.lng, -180, 180);
 
   const licenseNum = safeRaw.licensenum != null && String(safeRaw.licensenum).trim()
     ? String(safeRaw.licensenum).trim()
@@ -348,6 +360,8 @@ export function buildPhiladelphiaSourceRecord(raw, timestamps = {}) {
     city: 'Philadelphia',
     state: 'PA',
     zip,
+    observedLat: observedLat !== null && observedLng !== null ? observedLat : null,
+    observedLng: observedLat !== null && observedLng !== null ? observedLng : null,
     sourceUrl: 'https://opendataphilly.org/datasets/licenses-and-inspections-business-licenses/',
     collectedAt,
     lastVerifiedAt,

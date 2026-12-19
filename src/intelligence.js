@@ -8,6 +8,7 @@
  */
 
 import { decodeLicenseType } from './adapter.js';
+import { resolveLeadGeo } from './geo.js';
 import { SOURCE_IDS } from './records.js';
 
 const ADMIN_STATUS_LABELS = {
@@ -331,6 +332,7 @@ export function enrichLeadIntelligence(lead, referenceTimeMs = Date.now()) {
   const openingIntel = inferOpeningIntelligence(lead);
   const leadScore = computeLeadScore(lead, licenseInfo.category, referenceTimeMs);
   const commercialInsights = buildEvidenceInsights(lead, licenseInfo, openingIntel, leadScore);
+  const geo = resolveLeadGeo(lead);
 
   const sourceConfidence = lead.sourceRecords?.find((r) => r.sourceConfidenceHint != null)?.sourceConfidenceHint
     ?? (lead.status === 'approved' ? 0.85 : lead.status === 'new' ? 0.6 : 0.45);
@@ -348,6 +350,7 @@ export function enrichLeadIntelligence(lead, referenceTimeMs = Date.now()) {
     leadScore: leadScore.score,
     scoreTier: leadScore.tier,
     signalStage: openingIntel.signalStage.value,
+    geo,
 
     // Strict Governance Block: EVERY inferred attribute clearly flagged with evidence
     inferences: {
@@ -363,6 +366,18 @@ export function enrichLeadIntelligence(lead, referenceTimeMs = Date.now()) {
       },
       signalStage: openingIntel.signalStage,
       openingWindow: openingIntel.openingWindow,
+      ...(geo
+        ? {
+            location: {
+              value: geo.precisionLabel,
+              lat: geo.lat,
+              lng: geo.lng,
+              precision: geo.precision,
+              isInferred: Boolean(geo.isInferred),
+              evidence: geo.evidence,
+            },
+          }
+        : {}),
       leadScore,
       commercialInsights,
     },

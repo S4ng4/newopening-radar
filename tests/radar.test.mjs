@@ -32,6 +32,14 @@ import {
   sortRecords,
 } from '../src/filters.js';
 import {
+  clusterLeadsByGrid,
+  computeNeighborhoodHeat,
+  evaluateTerritoryAlerts,
+  filterLeadsByBounds,
+  formatBoundsSummary,
+  resolveLeadGeo,
+} from '../src/geo.js';
+import {
   enrichAllLeads,
   enrichLeadIntelligence,
 } from '../src/intelligence.js';
@@ -43,13 +51,16 @@ import {
 import {
   DEFAULT_TENANT_ID,
   createWorkspace,
+  deleteTerritoryAlert,
   exportWorkspaceJson,
   importWorkspaceJson,
   isProUnlocked,
   listWorkspaces,
   loadLeadStatuses,
   loadPlanMode,
+  loadSavedTerritories,
   savePlanMode,
+  saveTerritoryAlert,
   setActiveTenantId,
   setLeadNote,
   setLeadStatus,
@@ -363,4 +374,165 @@ test('Pro Demo password gate defaults to Free mode until unlocked via SHA-256 ve
   setProUnlocked(false, mockStorage);
   assert.equal(isProUnlocked(mockStorage), false);
   assert.equal(loadPlanMode(mockStorage), 'free');
+});
+
+test('Map Intelligence preserves observed Philadelphia parcel coordinates and explicitly tags inferred centroids', () => {
+  const phlExact = buildPhiladelphiaSourceRecord({
+    licensenum: '1029999',
+    licensetype: 'Food Preparing and Serving (30+ SEATS)',
+    licensestatus: 'Active',
+    initialissuedate: '2026-12-17T12:00:00Z',
+    business_name: 'Rittenhouse Oyster Bar',
+    legalname: 'RITTENHOUSE OYSTER LLC',
+    address: '1800 Walnut St',
+    zip: '19103',
+    lat: 39.95012,
+    lng: -75.17145,
+    ownercontact1name: 'Elena Park',
+  });
+  const nycInferred = buildPourWireSourceRecords(
+    {
+      business_name: 'Gowanus Taproom',
+      street: '3rd Ave, Brooklyn, 11217',
+      city: 'Brooklyn',
+      zip: '11217',
+      status: 'new',
+      first_filed: '2026-12-16',
+      filings: [{ source: 'NY SLA', license_type: '370' }],
+    },
+    { metro: 'new-york', metro_name: 'New York City', state: 'NY' }
+  );
+
+  const { leads } = resolveEntities([phlExact, ...nycInferred]);
+  const enriched = enrichAllLeads(leads, Date.parse('2026-12-19T00:00:00Z'));
+
+  const phlLead = enriched.find((l) => l.metro === 'philadelphia');
+  const nycLead = enriched.find((l) => l.metro === 'new-york');
+
+  assert.equal(phlLead.geo.precision, 'exact');
+  assert.equal(phlLead.geo.isInferred, false);
+  assert.equal(phlLead.geo.lat, 39.95012);
+  assert.equal(phlLead.geo.lng, -75.17145);
+  assert.equal(phlLead.inferences.location.isInferred, false);
+
+  assert.equal(nycLead.geo.precision, 'zip_centroid');
+  assert.equal(nycLead.geo.isInferred, true);
+  assert.ok(nycLead.geo.evidence[0].includes('11217'));
+  assert.equal(nycLead.inferences.location.isInferred, true);
+
+  // CSV export must include Latitude, Longitude, and Geo Precision columns
+  const csvRes = exportToCSV([phlLead, nycLead], {}, { triggerDownload: false });
+  assert.ok(csvRes.csv.includes('Latitude,Longitude,Geo Precision'));
+  assert.ok(csvRes.csv.includes('39.95012,-75.17145,exact (observed)'));
+  assert.ok(csvRes.csv.includes('zip_centroid (inferred)'));
+});
+
+test('Spatial clustering, neighborhood heat, bounding-box filtering, and territory alert evaluation work deterministically', () => {
+  const sampleLeads = [
+    {
+      id: 'phl-1',
+      businessName: 'Center City Bistro',
+      city: 'Philadelphia',
+      state: 'PA',
+      zip: '19103',
+      metro: 'philadelphia',
+      licenseType: 'Restaurant (30+ Seats)',
+      leadScore: 86,
+      scoreTier: 'Hot',
+      geo: { lat: 39.951, lng: -75.172, precision: 'exact', isInferred: false },
+    },
+    {
+      id: 'phl-2',
+      businessName: 'Rittenhouse Wine Bar',
+      city: 'Philadelphia',
+      state: 'PA',
+      zip: '19103',
+      metro: 'philadelphia',
+      licenseType: 'Bar / Assembly',
+      leadScore: 78,
+      scoreTier: 'Hot',
+      geo: { lat: 39.952, lng: -75.171, precision: 'exact', isInferred: false },
+    },
+    {
+      id: 'nyc-1',
+      businessName: 'SoHo Lounge',
+      city: 'New York',
+      state: 'NY',
+      zip: '10012',
+      metro: 'new-york',
+      licenseType: 'Full Liquor',
+      leadScore: 64,
+      scoreTier: 'Warm',
+      geo: { lat: 40.7255, lng: -73.9983, precision: 'zip_centroid', isInferred: true },
+    },
+  ];
+
+  // Zoomed out clusters the two Philly points together; zoomed in (>=14) separates every lead
+  const zoomedOut = clusterLeadsByGrid(sampleLeads, 11);
+  assert.equal(zoomedOut.length, 2);
+  const phlCluster = zoomedOut.find((c) => c.count === 2);
+  assert.equal(phlCluster.isCluster, true);
+  assert.equal(phlCluster.hotCount, 2);
+  assert.equal(phlCluster.exactCount, 2);
+
+  const zoomedIn = clusterLeadsByGrid(sampleLeads, 15);
+  assert.equal(zoomedIn.length, 3);
+  assert.ok(zoomedIn.every((c) => !c.isCluster));
+
+  // Neighborhood heat ranks 19103 (2 leads) ahead of 10012 (1 lead)
+  const hotspots = computeNeighborhoodHeat(sampleLeads, 5);
+  assert.equal(hotspots[0].zip, '19103');
+  assert.equal(hotspots[0].count, 2);
+  assert.equal(hotspots[0].intensity, 1);
+
+  // Bounding-box filter isolates Center City Philadelphia
+  const centerCityBounds = { north: 39.96, south: 39.94, east: -75.15, west: -75.19 };
+  assert.equal(filterLeadsByBounds(sampleLeads, centerCityBounds).length, 2);
+  assert.equal(filterRecords(sampleLeads, { bounds: centerCityBounds }).length, 2);
+  assert.ok(formatBoundsSummary(centerCityBounds).includes('39.94'));
+
+  // Territory alert evaluation honors bounds, minScore, and licenseType
+  const alerts = evaluateTerritoryAlerts(sampleLeads, [
+    { id: 't1', name: 'Center City All', bounds: centerCityBounds, minScore: 0, licenseType: 'all' },
+    { id: 't2', name: 'Center City Bars', bounds: centerCityBounds, minScore: 75, licenseType: 'Bar / Assembly' },
+  ]);
+  assert.equal(alerts[0].matchCount, 2);
+  assert.equal(alerts[0].hotCount, 2);
+  assert.equal(alerts[1].matchCount, 1);
+  assert.equal(resolveLeadGeo({ id: 'fallback-1', metro: 'austin', city: 'Unknown', state: 'TX' }).precision, 'metro_centroid');
+});
+
+test('Multi-tenant saved territory alerts persist per workspace, remain isolated, and round-trip via JSON backup', () => {
+  const mockStorage = createMockStorage();
+  const bounds = { north: 39.97, south: 39.93, east: -75.14, west: -75.19 };
+
+  // Save alert in Default Team
+  const saved = saveTerritoryAlert(
+    { name: 'Center City Philly', bounds, minScore: 75, licenseType: 'all' },
+    mockStorage,
+    DEFAULT_TENANT_ID
+  );
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].name, 'Center City Philly');
+  assert.equal(loadSavedTerritories(mockStorage, DEFAULT_TENANT_ID).length, 1);
+
+  // Second tenant must NOT see Default Team's saved territory alerts
+  const nycWs = createWorkspace('NYC Spirits Team', mockStorage);
+  assert.equal(loadSavedTerritories(mockStorage, nycWs.id).length, 0);
+
+  // Save a separate territory in NYC workspace, export & import into fresh storage
+  saveTerritoryAlert(
+    { name: 'Lower Manhattan', bounds: { north: 40.75, south: 40.70, east: -73.97, west: -74.02 }, minScore: 55 },
+    mockStorage,
+    nycWs.id
+  );
+  const json = exportWorkspaceJson(mockStorage, nycWs.id);
+  const freshStorage = createMockStorage();
+  const imported = importWorkspaceJson(json, freshStorage);
+  assert.equal(loadSavedTerritories(freshStorage, imported.id).length, 1);
+  assert.equal(loadSavedTerritories(freshStorage, imported.id)[0].name, 'Lower Manhattan');
+
+  // Delete alert in Default Team
+  const afterDel = deleteTerritoryAlert(saved[0].id, mockStorage, DEFAULT_TENANT_ID);
+  assert.equal(afterDel.length, 0);
 });

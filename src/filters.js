@@ -3,6 +3,8 @@
  * Supports multi-tenant CRM pipeline stages, lead score tiers, and full provenance search.
  */
 
+import { isPointInBounds } from './geo.js';
+
 const textCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 const STAGE_ALIASES = {
@@ -28,6 +30,7 @@ export function filterRecords(records, criteria = {}, leadCrmMap = {}) {
   const licenseType = criteria.licenseType && criteria.licenseType !== 'all' ? String(criteria.licenseType) : null;
   const status = criteria.status && criteria.status !== 'all' ? String(criteria.status).toLowerCase() : null;
   const scoreTier = criteria.scoreTier && criteria.scoreTier !== 'all' ? String(criteria.scoreTier) : null;
+  const bounds = criteria.bounds && typeof criteria.bounds === 'object' ? criteria.bounds : null;
   const rawCrmFilter = criteria.crmTag && criteria.crmTag !== 'all' ? String(criteria.crmTag).toLowerCase() : null;
   const crmFilter = rawCrmFilter ? (STAGE_ALIASES[rawCrmFilter] || rawCrmFilter) : null;
 
@@ -38,6 +41,7 @@ export function filterRecords(records, criteria = {}, leadCrmMap = {}) {
     if (licenseType && rec.licenseType !== licenseType) return false;
     if (status && rec.status !== status) return false;
     if (scoreTier && rec.scoreTier !== scoreTier) return false;
+    if (bounds && !isPointInBounds(rec.geo, bounds)) return false;
 
     if (crmFilter) {
       const currentStage = resolveStage(leadCrmMap[rec.id]);

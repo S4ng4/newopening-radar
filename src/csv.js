@@ -54,6 +54,9 @@ export function generateCsvContent(filteredRows, leadCrmMap = {}) {
     'State',
     'ZIP',
     'Metro Area',
+    'Latitude',
+    'Longitude',
+    'Geo Precision',
     'Lead Score (Inferred)',
     'Score Tier (Inferred)',
     'Data Quality Score',
@@ -81,6 +84,9 @@ export function generateCsvContent(filteredRows, leadCrmMap = {}) {
     if (!row) continue;
     const crm = leadCrmMap[row.id] || {};
     const stageKey = crm.stage || crm.status || '';
+    const geoPrecision = row.geo
+      ? (row.geo.isInferred ? `${row.geo.precision} (inferred)` : 'exact (observed)')
+      : '';
     const cells = [
       row.id,
       row.businessName,
@@ -91,6 +97,9 @@ export function generateCsvContent(filteredRows, leadCrmMap = {}) {
       row.state,
       row.zip || '',
       row.metroName,
+      row.geo?.lat ?? '',
+      row.geo?.lng ?? '',
+      geoPrecision,
       row.leadScore ?? '',
       row.scoreTier || '',
       row.dataQuality?.score ?? '',

@@ -136,6 +136,9 @@ export function resolveEntities(sourceRecords) {
     const rawStreet = ordered.find((r) => r.rawAddress)?.rawAddress || null;
     const zip = ordered.find((r) => r.zip)?.zip || null;
     const pageUrl = ordered.find((r) => r.sourceUrl)?.sourceUrl || null;
+    const geoRecord = ordered.find((r) => Number.isFinite(r.observedLat) && Number.isFinite(r.observedLng));
+    const observedLat = geoRecord ? geoRecord.observedLat : null;
+    const observedLng = geoRecord ? geoRecord.observedLng : null;
 
     // Earliest filing date & latest filing date across linked records
     const dated = ordered
@@ -179,6 +182,8 @@ export function resolveEntities(sourceRecords) {
       city: primary.city,
       state: primary.state,
       zip,
+      observedLat,
+      observedLng,
       metro: primary.metro,
       metroName: primary.metroName,
       filingDate: latestFilingDate,

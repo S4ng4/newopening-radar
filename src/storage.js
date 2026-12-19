@@ -63,6 +63,7 @@ function createDefaultStore() {
         name: 'Default Team',
         createdAt: new Date().toISOString(),
         leads: {},
+        savedTerritories: [],
       },
     },
   };
@@ -83,6 +84,12 @@ function loadTenantStore(storageOverride) {
       if (parsed && typeof parsed === 'object' && parsed.tenants && typeof parsed.tenants === 'object') {
         if (!parsed.tenants[DEFAULT_TENANT_ID]) {
           parsed.tenants[DEFAULT_TENANT_ID] = fallback.tenants[DEFAULT_TENANT_ID];
+        }
+        for (const tenant of Object.values(parsed.tenants)) {
+          if (tenant && typeof tenant === 'object') {
+            if (!tenant.leads || typeof tenant.leads !== 'object') tenant.leads = {};
+            if (!Array.isArray(tenant.savedTerritories)) tenant.savedTerritories = [];
+          }
         }
         return parsed;
       }
@@ -166,6 +173,7 @@ export function listWorkspaces(storageOverride) {
     name: t.name,
     createdAt: t.createdAt,
     leadCount: Object.keys(t.leads || {}).length,
+    territoryCount: Array.isArray(t.savedTerritories) ? t.savedTerritories.length : 0,
   }));
 }
 
@@ -191,10 +199,11 @@ export function createWorkspace(name, storageOverride) {
     name: cleanName,
     createdAt: new Date().toISOString(),
     leads: {},
+    savedTerritories: [],
   };
   persistTenantStore(data, storageOverride);
   setActiveTenantId(id, storageOverride);
-  return { id, name: cleanName, leadCount: 0 };
+  return { id, name: cleanName, leadCount: 0, territoryCount: 0 };
 }
 
 /**
@@ -230,6 +239,7 @@ export function saveLeadStatuses(statuses, storageOverride, tenantIdOverride) {
       name: tenantId,
       createdAt: new Date().toISOString(),
       leads: {},
+      savedTerritories: [],
     };
   }
   data.tenants[tenantId].leads = statuses || {};
@@ -357,10 +367,99 @@ export function importWorkspaceJson(jsonString, storageOverride) {
     name: typeof ws.name === 'string' && ws.name.trim() ? ws.name.trim() : 'Imported Workspace',
     createdAt: ws.createdAt || new Date().toISOString(),
     leads: ws.leads || {},
+    savedTerritories: Array.isArray(ws.savedTerritories) ? ws.savedTerritories : [],
   };
   persistTenantStore(data, storageOverride);
   setActiveTenantId(tenantId, storageOverride);
   return data.tenants[tenantId];
+}
+
+/* ---------------- Saved Territory Alerts (Multi-Tenant) ---------------- */
+
+function sanitizeBounds(bounds) {
+  if (!bounds || typeof bounds !== 'object') return null;
+  const north = Number(bounds.north);
+  const south = Number(bounds.south);
+  const east = Number(bounds.east);
+  const west = Number(bounds.west);
+  if (![north, south, east, west].every(Number.isFinite)) return null;
+  return {
+    north: Number(Math.max(north, south).toFixed(5)),
+    south: Number(Math.min(north, south).toFixed(5)),
+    east: Number(Math.max(east, west).toFixed(5)),
+    west: Number(Math.min(east, west).toFixed(5)),
+  };
+}
+
+export function loadSavedTerritories(storageOverride, tenantIdOverride) {
+  const data = loadTenantStore(storageOverride);
+  const tenantId = tenantIdOverride || getActiveTenantId(storageOverride);
+  const list = data.tenants[tenantId]?.savedTerritories;
+  return Array.isArray(list) ? list.filter((t) => t && t.id && t.bounds) : [];
+}
+
+export function saveTerritoryAlert(territory, storageOverride, tenantIdOverride) {
+  const cleanName = String(territory?.name || '').trim();
+  const bounds = sanitizeBounds(territory?.bounds);
+  if (!cleanName || !bounds) return loadSavedTerritories(storageOverride, tenantIdOverride);
+
+  const data = loadTenantStore(storageOverride);
+  const tenantId = tenantIdOverride || getActiveTenantId(storageOverride);
+  if (!data.tenants[tenantId]) {
+    data.tenants[tenantId] = {
+      id: tenantId,
+      name: tenantId,
+      createdAt: new Date().toISOString(),
+      leads: {},
+      savedTerritories: [],
+    };
+  }
+
+  const minScoreNum = Number(territory.minScore);
+  const minScore = Number.isFinite(minScoreNum) && minScoreNum > 0
+    ? Math.min(100, Math.max(0, Math.round(minScoreNum)))
+    : 0;
+  const licenseType = territory.licenseType && territory.licenseType !== 'all'
+    ? String(territory.licenseType)
+    : 'all';
+
+  const existing = Array.isArray(data.tenants[tenantId].savedTerritories)
+    ? data.tenants[tenantId].savedTerritories
+    : [];
+  const id = typeof territory.id === 'string' && territory.id.trim()
+    ? territory.id.trim()
+    : `terr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+  const entry = {
+    id,
+    name: cleanName,
+    bounds,
+    minScore,
+    licenseType,
+    createdAt: territory.createdAt || new Date().toISOString(),
+  };
+
+  const idx = existing.findIndex((t) => t.id === id);
+  const next = idx >= 0
+    ? existing.map((t, i) => (i === idx ? entry : t))
+    : [entry, ...existing].slice(0, 25);
+
+  data.tenants[tenantId].savedTerritories = next;
+  persistTenantStore(data, storageOverride);
+  return next;
+}
+
+export function deleteTerritoryAlert(territoryId, storageOverride, tenantIdOverride) {
+  const data = loadTenantStore(storageOverride);
+  const tenantId = tenantIdOverride || getActiveTenantId(storageOverride);
+  if (!data.tenants[tenantId]) return [];
+  const existing = Array.isArray(data.tenants[tenantId].savedTerritories)
+    ? data.tenants[tenantId].savedTerritories
+    : [];
+  const next = existing.filter((t) => t.id !== territoryId);
+  data.tenants[tenantId].savedTerritories = next;
+  persistTenantStore(data, storageOverride);
+  return next;
 }
 
 /* ---------------- Pro Demo Password Unlock Gate ---------------- */

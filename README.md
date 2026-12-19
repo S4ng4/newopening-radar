@@ -4,18 +4,19 @@ Hospitality pre-opening intelligence & B2B commercial lead generation platform. 
 
 > **Data Governance Principle:** Administrative license and permit filings are **never** presented as confirmed openings. Every inferred attribute (score, license class, segment, opening window) is explicitly tagged `Inferred` and linked to its original traceable source record.
 
-## Architecture (Milestone 1)
+## Architecture (Milestones 1 & 3)
 
 See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for the full technical design, data governance model, and multi-milestone SaaS roadmap.
 
-- [`index.html`](./index.html) & [`styles.css`](./styles.css) — Bloomberg-simplified BI interface with native **Light & Dark themes** (`color-scheme` + `light-dark()`), 4 high-density KPI cards, sticky multi-facet filters, sortable 25-row paginated table, and native `<dialog>` overlays.
-- [`src/records.js`](./src/records.js) — Administrative `SourceRecord` layer retaining `sourceId`, `sourceName`, `sourceRecordId`, `originalRecord`, `collectedAt`, `lastVerifiedAt`, and deterministic `quality` indicators (`score`, `tier`, `flags`).
+- [`index.html`](./index.html) & [`styles.css`](./styles.css) — Bloomberg-simplified BI interface with native **Light & Dark themes** (`color-scheme` + `light-dark()`), 4 high-density KPI cards, sticky multi-facet filters, `Table | Split | Map` workspace views, sortable 25-row paginated table, and native `<dialog>` overlays.
+- [`src/geo.js`](./src/geo.js) & [`src/map.js`](./src/map.js) — **Map Intelligence & Territory Planning** (Milestone 3): observed parcel coordinates (`ST_Y`/`ST_X` on Philadelphia L&I) vs. explicitly labeled inferred ZIP/city/metro centroids (PourWire), zoom-aware score clusters, neighborhood heat density overlay, bounding-box territory filters synced to table & CSV, and synced Light/Dark Esri Canvas basemaps via Leaflet.
+- [`src/records.js`](./src/records.js) — Administrative `SourceRecord` layer retaining `sourceId`, `sourceName`, `sourceRecordId`, `originalRecord`, `collectedAt`, `lastVerifiedAt`, observed coordinates, and deterministic `quality` indicators (`score`, `tier`, `flags`).
 - [`src/entities.js`](./src/entities.js) — Cross-filing **Entity Resolution & Deduplication** engine aggregating 1..N linked `SourceRecord`s into a single canonical `CommercialLead`.
-- [`src/intelligence.js`](./src/intelligence.js) — Deterministic **Opening Intelligence & 0–100 Lead Scoring** engine with explicit `isInferred: true` markers, factor breakdowns, and evidence-backed commercial insights.
-- [`src/storage.js`](./src/storage.js) — **Multi-tenant persistent CRM** supporting isolated team workspaces (`Default Team` + custom workspaces), 6 pipeline stages (`Unworked`, `Qualified`, `Contacted`, `Meeting / Demo`, `Won`, `Disqualified`), assignees, follow-up dates, notes, activity log, JSON backup/restore, and transparent v1 migration.
+- [`src/intelligence.js`](./src/intelligence.js) — Deterministic **Opening Intelligence & 0–100 Lead Scoring** engine with explicit `isInferred: true` markers, factor breakdowns, geo precision governance, and evidence-backed commercial insights.
+- [`src/storage.js`](./src/storage.js) — **Multi-tenant persistent CRM & Territory Alerts** supporting isolated team workspaces (`Default Team` + custom workspaces), 6 pipeline stages (`Unworked`, `Qualified`, `Contacted`, `Meeting / Demo`, `Won`, `Disqualified`), assignees, follow-up dates, notes, activity log, per-workspace **Saved Territory Alerts**, JSON backup/restore, and transparent v1 migration.
 - [`src/auth.js`](./src/auth.js) — SHA-256 Pro Demo password gate (defaults to `Free (15)` preview mode until unlocked).
-- [`src/csv.js`](./src/csv.js) — RFC 4180 CSV exporter (`new-openings-YYYY-MM-DD.csv`) including inferred scores, data quality, provenance timestamps, and active CRM pipeline metadata.
-- [`src/api.js`](./src/api.js) & [`src/adapter.js`](./src/adapter.js) — Parallel multi-metro ingestion from PourWire (8 US metros) and City of Philadelphia L&I (OpenDataPhilly), with `sessionStorage` caching and bundled snapshot fallback.
+- [`src/csv.js`](./src/csv.js) — RFC 4180 CSV exporter (`new-openings-YYYY-MM-DD.csv`) including coordinates, geo precision, inferred scores, data quality, provenance timestamps, and active CRM pipeline metadata.
+- [`src/api.js`](./src/api.js) & [`src/adapter.js`](./src/adapter.js) — Parallel multi-metro ingestion from PourWire (8 US metros) and City of Philadelphia L&I (OpenDataPhilly with parcel geometry), with `sessionStorage` caching and bundled snapshot fallback.
 
 ## Local Development & Tests
 

@@ -18,7 +18,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -239,7 +241,7 @@
         </div>
       </section>
 
-      <!-- Active Filter Summary & Quick Filing Status Pills -->
+      <!-- Active Filter Summary, Quick Filing Status Pills & View Switcher -->
       <div class="toolbar-meta">
         <div class="status-pills" role="group" aria-label="Administrative filing status filter">
           <button type="button" class="pill-filter is-active" data-status-filter="all" aria-pressed="true">All filings</button>
@@ -247,14 +249,90 @@
           <button type="button" class="pill-filter" data-status-filter="in_buildout" aria-pressed="false">Permit / Buildout</button>
           <button type="button" class="pill-filter" data-status-filter="approved" aria-pressed="false">License Issued</button>
         </div>
-        <p id="results-counter" class="results-counter" aria-live="polite">Loading leads...</p>
+
+        <div class="toolbar-right-group">
+          <span id="active-territory-chip" class="territory-active-chip" hidden>
+            <span id="active-territory-label">Territory active</span>
+            <button type="button" id="btn-clear-territory-chip" class="territory-chip-clear" aria-label="Clear territory filter">×</button>
+          </span>
+
+          <div class="view-switcher" role="group" aria-label="Workspace view mode">
+            <button type="button" class="view-btn is-active" data-view-mode="table" aria-pressed="true">Table</button>
+            <button type="button" class="view-btn" data-view-mode="split" aria-pressed="false">Split</button>
+            <button type="button" class="view-btn" data-view-mode="map" aria-pressed="false">Map</button>
+          </div>
+
+          <p id="results-counter" class="results-counter" aria-live="polite">Loading leads...</p>
+        </div>
       </div>
+
+      <!-- Map Intelligence & Territory Planning Workspace (Milestone 3) -->
+      <section id="map-intelligence-section" class="map-section" aria-label="Map intelligence and territory planning" hidden>
+        <div class="map-header">
+          <div id="map-metro-jumps" class="map-metro-jumps" role="group" aria-label="Jump to US metro">
+            <button type="button" class="metro-jump-btn is-active" data-map-metro="all">All US</button>
+            <button type="button" class="metro-jump-btn" data-map-metro="philadelphia">Philadelphia</button>
+            <button type="button" class="metro-jump-btn" data-map-metro="new-york">NYC</button>
+            <button type="button" class="metro-jump-btn" data-map-metro="los-angeles">LA</button>
+            <button type="button" class="metro-jump-btn" data-map-metro="houston">Houston</button>
+            <button type="button" class="metro-jump-btn" data-map-metro="dallas-fort-worth">DFW</button>
+            <button type="button" class="metro-jump-btn" data-map-metro="austin">Austin</button>
+            <button type="button" class="metro-jump-btn" data-map-metro="miami">Miami</button>
+            <button type="button" class="metro-jump-btn" data-map-metro="phoenix">Phoenix</button>
+            <button type="button" class="metro-jump-btn" data-map-metro="chicago-suburbs">Chicago</button>
+          </div>
+
+          <div class="map-actions">
+            <button type="button" id="btn-map-clusters" class="map-toggle-btn is-active" aria-pressed="true">Clusters</button>
+            <button type="button" id="btn-map-heat" class="map-toggle-btn" aria-pressed="false">Heat</button>
+            <button type="button" id="btn-filter-map-area" class="btn btn-secondary btn-sm">Filter to Map Area</button>
+            <button type="button" id="btn-clear-territory" class="btn btn-ghost btn-sm" hidden>Clear Area</button>
+            <button type="button" id="btn-save-territory" class="btn btn-primary btn-sm">Save Territory Alert</button>
+          </div>
+        </div>
+
+        <div class="map-workspace-grid">
+          <div class="map-canvas-col">
+            <div id="radar-map" class="radar-map" role="region" aria-label="Interactive US hospitality filings map"></div>
+            <div class="map-legend">
+              <div class="map-legend-items">
+                <span class="legend-item"><span class="legend-swatch swatch-exact"></span>Exact Parcel (Observed)</span>
+                <span class="legend-item"><span class="legend-swatch swatch-inferred"></span>ZIP/City Centroid (Inferred)</span>
+                <span class="legend-item"><span class="legend-swatch swatch-hot"></span>Hot (≥75)</span>
+                <span class="legend-item"><span class="legend-swatch swatch-warm"></span>Warm (55–74)</span>
+              </div>
+              <span id="map-geo-summary" class="map-geo-summary">—</span>
+            </div>
+          </div>
+
+          <aside class="map-side-rail" aria-label="Territory alerts and hotspots">
+            <div class="rail-panel">
+              <div class="rail-panel-head">
+                <h2 class="rail-panel-title">Saved Territory Alerts</h2>
+                <span id="territory-alerts-count" class="code-chip">0</span>
+              </div>
+              <ul id="territory-alerts-list" class="territory-list"></ul>
+              <p id="territory-alerts-empty" class="territory-empty">
+                Zoom to a neighborhood or city corridor and click <strong>Save Territory Alert</strong> to monitor matching leads per workspace.
+              </p>
+            </div>
+
+            <div class="rail-panel">
+              <div class="rail-panel-head">
+                <h2 class="rail-panel-title">Top Active Hotspots</h2>
+                <span class="inferred-tag">Density</span>
+              </div>
+              <ul id="map-hotspots-list" class="hotspot-list"></ul>
+            </div>
+          </aside>
+        </div>
+      </section>
 
       <!-- Accessible Screen Reader Status for Sort -->
       <div id="table-sort-status" class="sr-only" role="status" aria-live="polite"></div>
 
       <!-- High-Density Lead Table -->
-      <section class="table-card" aria-label="Resolved commercial leads table">
+      <section id="table-section" class="table-card" aria-label="Resolved commercial leads table">
         <div tabindex="0" role="region" aria-labelledby="leads-table-caption" class="table-wrapper">
           <table id="leads-table">
             <caption id="leads-table-caption" class="sr-only">
@@ -487,7 +565,7 @@
       <header class="auth-modal-header">
         <div>
           <h1 id="workspace-dialog-title" class="auth-modal-title">CRM Workspaces (Multi-Tenant)</h1>
-          <p class="auth-modal-subtitle">Isolate pipeline stages, assignees, and notes per sales team or territory.</p>
+          <p class="auth-modal-subtitle">Isolate pipeline stages, assignees, notes, and saved territory alerts per sales team.</p>
         </div>
         <button type="button" id="btn-close-workspace" class="icon-btn" aria-label="Close workspace dialog">✕</button>
       </header>
@@ -506,6 +584,49 @@
         </div>
       </div>
     </div>
+  </dialog>
+
+  <!-- Save Territory Alert Modal (Milestone 3) -->
+  <dialog id="territory-dialog" closedby="any" aria-labelledby="territory-dialog-title">
+    <form id="territory-form" class="auth-modal-shell">
+      <header class="auth-modal-header">
+        <div>
+          <h1 id="territory-dialog-title" class="auth-modal-title">Save Territory Alert</h1>
+          <p class="auth-modal-subtitle">Monitor the current map bounding box inside your active workspace.</p>
+        </div>
+        <button type="button" id="btn-close-territory" class="icon-btn" aria-label="Close territory dialog">✕</button>
+      </header>
+      <div class="auth-modal-body">
+        <div>
+          <label for="territory-name-input" class="field-label">Territory Name</label>
+          <input id="territory-name-input" type="text" class="drawer-input" placeholder="e.g. Center City Philly" maxlength="50" required autofocus />
+        </div>
+        <div>
+          <span class="field-label">Bounding Box</span>
+          <div id="territory-bounds-preview" class="territory-bounds-preview">—</div>
+        </div>
+        <div class="territory-form-grid">
+          <div>
+            <label for="territory-min-score" class="field-label">Min Lead Score</label>
+            <select id="territory-min-score" class="drawer-input">
+              <option value="0">Any score</option>
+              <option value="55">Warm+ (≥55)</option>
+              <option value="75">Hot only (≥75)</option>
+            </select>
+          </div>
+          <div>
+            <label for="territory-license-select" class="field-label">License Class</label>
+            <select id="territory-license-select" class="drawer-input">
+              <option value="all">All license classes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <footer class="auth-modal-footer">
+        <button type="button" id="btn-cancel-territory" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Territory Alert</button>
+      </footer>
+    </form>
   </dialog>
 
   <!-- Pro Demo Password Dialog -->

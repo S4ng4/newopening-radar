@@ -25,7 +25,7 @@ import {
   buildPourWireFeedRecords,
 } from './records.js';
 
-const CACHE_KEY = 'newopening_radar_feed_cache_v3';
+const CACHE_KEY = 'newopening_radar_feed_cache_v4';
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 function readSessionCache() {

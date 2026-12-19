@@ -16,9 +16,16 @@ import {
   paginateRecords,
   sortRecords,
 } from './filters.js';
+import {
+  computeNeighborhoodHeat,
+  evaluateTerritoryAlerts,
+  formatBoundsSummary,
+} from './geo.js';
+import { createMapController } from './map.js';
 import { describeQualityFlag } from './records.js';
 import {
   createWorkspace,
+  deleteTerritoryAlert,
   exportWorkspaceJson,
   getActiveTenantId,
   importWorkspaceJson,
@@ -26,7 +33,9 @@ import {
   listWorkspaces,
   loadLeadStatuses,
   loadPlanMode,
+  loadSavedTerritories,
   savePlanMode,
+  saveTerritoryAlert,
   setActiveTenantId,
   setLeadStatus,
   setProUnlocked,
@@ -52,8 +61,15 @@ const state = {
   metrosLoaded: 0,
   tenantId: getActiveTenantId(),
   leadStatuses: loadLeadStatuses(),
+  savedTerritories: loadSavedTerritories(),
   proUnlocked: isProUnlocked(),
   planMode: loadPlanMode(),
+  viewMode: 'table',
+  mapClusters: true,
+  mapHeat: false,
+  activeTerritoryId: null,
+  activeTerritoryName: null,
+  pendingTerritoryBounds: null,
   filters: {
     query: '',
     metro: 'all',
@@ -61,6 +77,7 @@ const state = {
     status: 'all',
     scoreTier: 'all',
     crmTag: 'all',
+    bounds: null,
   },
   sort: {
     key: 'filingDate',
@@ -110,6 +127,25 @@ const el = {
   resultsCounter: document.getElementById('results-counter'),
   sortStatus: document.getElementById('table-sort-status'),
 
+  activeTerritoryChip: document.getElementById('active-territory-chip'),
+  activeTerritoryLabel: document.getElementById('active-territory-label'),
+  btnClearTerritoryChip: document.getElementById('btn-clear-territory-chip'),
+
+  mapSection: document.getElementById('map-intelligence-section'),
+  mapMetroJumps: document.getElementById('map-metro-jumps'),
+  btnMapClusters: document.getElementById('btn-map-clusters'),
+  btnMapHeat: document.getElementById('btn-map-heat'),
+  btnFilterMapArea: document.getElementById('btn-filter-map-area'),
+  btnClearTerritory: document.getElementById('btn-clear-territory'),
+  btnSaveTerritory: document.getElementById('btn-save-territory'),
+  radarMap: document.getElementById('radar-map'),
+  mapGeoSummary: document.getElementById('map-geo-summary'),
+  territoryAlertsCount: document.getElementById('territory-alerts-count'),
+  territoryAlertsList: document.getElementById('territory-alerts-list'),
+  territoryAlertsEmpty: document.getElementById('territory-alerts-empty'),
+  mapHotspotsList: document.getElementById('map-hotspots-list'),
+
+  tableSection: document.getElementById('table-section'),
   table: document.getElementById('leads-table'),
   tbody: document.getElementById('leads-tbody'),
   emptyState: document.getElementById('empty-state'),
@@ -155,6 +191,15 @@ const el = {
   btnExportWorkspace: document.getElementById('btn-export-workspace'),
   inputImportWorkspace: document.getElementById('input-import-workspace'),
 
+  territoryDialog: document.getElementById('territory-dialog'),
+  territoryForm: document.getElementById('territory-form'),
+  territoryNameInput: document.getElementById('territory-name-input'),
+  territoryBoundsPreview: document.getElementById('territory-bounds-preview'),
+  territoryMinScore: document.getElementById('territory-min-score'),
+  territoryLicenseSelect: document.getElementById('territory-license-select'),
+  btnCloseTerritory: document.getElementById('btn-close-territory'),
+  btnCancelTerritory: document.getElementById('btn-cancel-territory'),
+
   proAuthDialog: document.getElementById('pro-auth-dialog'),
   proAuthForm: document.getElementById('pro-auth-form'),
   proPasswordInput: document.getElementById('pro-password-input'),
@@ -165,6 +210,11 @@ const el = {
 
   toast: document.getElementById('toast'),
 };
+
+const mapController = createMapController({
+  container: el.radarMap,
+  onSelectLead: (leadId) => openDrawer(leadId),
+});
 
 let toastTimer = null;
 function showToast(message) {
@@ -253,6 +303,7 @@ function applyColorScheme(value) {
     'aria-label',
     current === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
   );
+  mapController.syncTheme(current);
 }
 
 function toggleColorScheme() {
@@ -316,7 +367,8 @@ function hasActiveFilters() {
     state.filters.licenseType !== 'all' ||
     state.filters.status !== 'all' ||
     state.filters.scoreTier !== 'all' ||
-    state.filters.crmTag !== 'all'
+    state.filters.crmTag !== 'all' ||
+    state.filters.bounds
   );
 }
 
@@ -335,11 +387,17 @@ function populateFacetSelects() {
 
   const prevLic = state.filters.licenseType;
   el.filterLicense.innerHTML = '<option value="all">All license classes</option>';
+  el.territoryLicenseSelect.innerHTML = '<option value="all">All license classes</option>';
   for (const lic of licenseTypes) {
     const opt = document.createElement('option');
     opt.value = lic.value;
     opt.textContent = `${lic.label} (${lic.count})`;
     el.filterLicense.appendChild(opt);
+
+    const opt2 = document.createElement('option');
+    opt2.value = lic.value;
+    opt2.textContent = lic.label;
+    el.territoryLicenseSelect.appendChild(opt2);
   }
   el.filterLicense.value = licenseTypes.some((l) => l.value === prevLic) ? prevLic : 'all';
 }
@@ -394,6 +452,136 @@ function renderKpis(processed) {
   el.kpiCrmSummary.textContent = `${stageCounts.qualified} Qualified · ${stageCounts.contacted} Contacted · ${stageCounts.meeting} Meeting · ${stageCounts.won} Won`;
 }
 
+/* ---------------- Map Intelligence & Territory Planning ---------------- */
+
+function setViewMode(mode) {
+  const safeMode = ['table', 'split', 'map'].includes(mode) ? mode : 'table';
+  state.viewMode = safeMode;
+
+  document.querySelectorAll('[data-view-mode]').forEach((btn) => {
+    const active = btn.dataset.viewMode === safeMode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  const showMap = safeMode === 'split' || safeMode === 'map';
+  const showTable = safeMode === 'table' || safeMode === 'split';
+
+  el.mapSection.hidden = !showMap;
+  el.mapSection.classList.toggle('is-full-map', safeMode === 'map');
+  el.tableSection.hidden = !showTable;
+
+  if (showMap) {
+    const wasReady = mapController.isReady();
+    mapController.init(getEffectiveColorScheme());
+    mapController.syncTheme(getEffectiveColorScheme());
+    mapController.invalidateSize();
+    if (!wasReady && state.filters.metro !== 'all') {
+      mapController.flyToMetro(state.filters.metro);
+    }
+  }
+
+  render();
+}
+
+function clearTerritoryFilter(silent = false) {
+  state.filters.bounds = null;
+  state.activeTerritoryId = null;
+  state.activeTerritoryName = null;
+  state.page = 1;
+  render();
+  if (!silent) showToast('Territory area filter cleared');
+}
+
+function syncMetroJumpButtons() {
+  if (!el.mapMetroJumps) return;
+  el.mapMetroJumps.querySelectorAll('[data-map-metro]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.mapMetro === state.filters.metro);
+  });
+}
+
+function renderMapIntelligence(processed) {
+  const hasBounds = Boolean(state.filters.bounds);
+  el.activeTerritoryChip.hidden = !hasBounds;
+  el.btnClearTerritory.hidden = !hasBounds;
+  if (hasBounds) {
+    el.activeTerritoryLabel.textContent = state.activeTerritoryName
+      ? `Territory: ${state.activeTerritoryName}`
+      : `Area: ${formatBoundsSummary(state.filters.bounds)}`;
+  }
+
+  el.btnMapClusters.classList.toggle('is-active', state.mapClusters);
+  el.btnMapClusters.setAttribute('aria-pressed', String(state.mapClusters));
+  el.btnMapHeat.classList.toggle('is-active', state.mapHeat);
+  el.btnMapHeat.setAttribute('aria-pressed', String(state.mapHeat));
+  syncMetroJumpButtons();
+
+  const mapped = processed.rows.filter((r) => r.geo && Number.isFinite(r.geo.lat) && Number.isFinite(r.geo.lng));
+  const exactCount = mapped.filter((r) => !r.geo.isInferred).length;
+  const inferredCount = mapped.length - exactCount;
+  if (el.mapGeoSummary) {
+    el.mapGeoSummary.textContent = `${mapped.length} mapped · ${exactCount} exact parcel · ${inferredCount} inferred`;
+  }
+
+  // Update Leaflet canvas when visible
+  if (state.viewMode !== 'table' && mapController.isReady()) {
+    mapController.update({
+      leads: processed.rows,
+      showClusters: state.mapClusters,
+      showHeat: state.mapHeat,
+      activeBounds: state.filters.bounds,
+      activeLeadId: state.activeLeadId,
+    });
+  }
+
+  // Evaluate and render Saved Territory Alerts for active tenant
+  const evaluated = evaluateTerritoryAlerts(state.allRecords, state.savedTerritories);
+  el.territoryAlertsCount.textContent = String(evaluated.length);
+  el.territoryAlertsEmpty.hidden = evaluated.length > 0;
+  el.territoryAlertsList.innerHTML = evaluated
+    .map((t) => {
+      const isActive = state.activeTerritoryId === t.id;
+      const rules = [
+        t.minScore > 0 ? `Score ≥${t.minScore}` : null,
+        t.licenseType && t.licenseType !== 'all' ? t.licenseType : null,
+      ].filter(Boolean).join(' · ');
+
+      return `
+        <li class="territory-item ${isActive ? 'is-active' : ''}">
+          <div class="territory-item-top">
+            <span class="territory-name">${escapeHtml(t.name)}</span>
+            <span class="badge ${t.hotCount > 0 ? 'badge-lic-full' : 'badge-city'}">${t.matchCount} leads${t.hotCount > 0 ? ` · ${t.hotCount} Hot` : ''}</span>
+          </div>
+          <div class="territory-meta">${escapeHtml(formatBoundsSummary(t.bounds))}${rules ? ` · ${escapeHtml(rules)}` : ''}</div>
+          <div class="territory-item-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-apply-territory="${escapeHtml(t.id)}">${isActive ? 'Re-center' : 'Apply & Zoom'}</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-delete-territory="${escapeHtml(t.id)}" aria-label="Delete territory ${escapeHtml(t.name)}">Delete</button>
+          </div>
+        </li>
+      `;
+    })
+    .join('');
+
+  // Render Top Active Hotspots from current filtered rows
+  const hotspots = computeNeighborhoodHeat(processed.rows, 8);
+  if (hotspots.length === 0) {
+    el.mapHotspotsList.innerHTML = '<li class="territory-empty">No mapped leads in current filter set.</li>';
+  } else {
+    el.mapHotspotsList.innerHTML = hotspots
+      .map(
+        (spot) => `
+          <li>
+            <button type="button" class="hotspot-btn" data-hotspot-lat="${spot.lat}" data-hotspot-lng="${spot.lng}">
+              <span class="hotspot-label">${escapeHtml(spot.label)}</span>
+              <span class="hotspot-metrics">${spot.count} · ${spot.hotCount} Hot</span>
+            </button>
+          </li>
+        `
+      )
+      .join('');
+  }
+}
+
 function renderSkeleton() {
   const rows = [];
   for (let i = 0; i < 8; i += 1) {
@@ -427,6 +615,7 @@ function render() {
 
   renderWorkspacesSelect();
   renderKpis(processed);
+  renderMapIntelligence(processed);
 
   el.btnResetFilters.hidden = !hasActiveFilters();
   el.btnExportCsv.disabled = processed.rows.length === 0;
@@ -741,6 +930,12 @@ function renderDrawerContent(rec) {
     ['Address', rec.address],
     ['City & State', `${rec.city}${rec.state ? `, ${rec.state}` : ''}${rec.zip ? ` ${rec.zip}` : ''}`],
     ['Metro Area', rec.metroName],
+    ...(rec.geo
+      ? [
+          ['Geo Precision', rec.geo.precisionLabel],
+          ['Coordinates', `${rec.geo.lat.toFixed(5)}, ${rec.geo.lng.toFixed(5)}`],
+        ]
+      : []),
     ['Filing Date', formatDateUS(rec.filingDate)],
     ['Est. Window (Inferred)', rec.estimatedOpening || 'Unknown'],
     ...(rec.ownerName ? [['Owner / Contact', rec.ownerName]] : []),
@@ -779,6 +974,7 @@ function renderDrawerContent(rec) {
       lead_id: rec.id,
       entity_key: rec.entityKey,
       source_ids: rec.sourceIds,
+      geo: rec.geo,
       collected_at: rec.collectedAt,
       last_verified_at: rec.lastVerifiedAt,
       data_quality: rec.dataQuality,
@@ -881,7 +1077,10 @@ function resetAllFilters() {
     status: 'all',
     scoreTier: 'all',
     crmTag: 'all',
+    bounds: null,
   };
+  state.activeTerritoryId = null;
+  state.activeTerritoryName = null;
   state.page = 1;
   el.filterSearch.value = '';
   el.filterMetro.value = 'all';
@@ -893,21 +1092,31 @@ function resetAllFilters() {
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
+  if (mapController.isReady()) {
+    mapController.flyToMetro('all');
+  }
   render();
 }
 
 function wireEvents() {
-  // Theme toggle + cross-tab sync
+  // Theme toggle + cross-tab & OS sync
   applyColorScheme(document.querySelector('meta[name="color-scheme"]')?.content || 'light dark');
   el.btnThemeToggle.addEventListener('click', toggleColorScheme);
   window.addEventListener('storage', (e) => {
     if (e.key === 'color-scheme') applyColorScheme(e.newValue || 'light dark');
+  });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    mapController.syncTheme(getEffectiveColorScheme());
   });
 
   // Multi-Tenant Workspace switching & management
   el.workspaceSelect.addEventListener('change', (e) => {
     state.tenantId = setActiveTenantId(e.target.value);
     state.leadStatuses = loadLeadStatuses(undefined, state.tenantId);
+    state.savedTerritories = loadSavedTerritories(undefined, state.tenantId);
+    state.activeTerritoryId = null;
+    state.activeTerritoryName = null;
+    state.filters.bounds = null;
     state.page = 1;
     render();
     showToast(`Switched workspace to ${el.workspaceSelect.selectedOptions[0]?.textContent || state.tenantId}`);
@@ -926,6 +1135,10 @@ function wireEvents() {
     if (!created) return;
     state.tenantId = created.id;
     state.leadStatuses = loadLeadStatuses(undefined, state.tenantId);
+    state.savedTerritories = loadSavedTerritories(undefined, state.tenantId);
+    state.activeTerritoryId = null;
+    state.activeTerritoryName = null;
+    state.filters.bounds = null;
     state.page = 1;
     closeDialogAnimated(el.workspaceDialog);
     render();
@@ -954,6 +1167,7 @@ function wireEvents() {
       const imported = importWorkspaceJson(text);
       state.tenantId = imported.id;
       state.leadStatuses = loadLeadStatuses(undefined, state.tenantId);
+      state.savedTerritories = loadSavedTerritories(undefined, state.tenantId);
       closeDialogAnimated(el.workspaceDialog);
       render();
       showToast(`Imported workspace "${imported.name}"`);
@@ -964,9 +1178,164 @@ function wireEvents() {
     }
   });
 
+  // View Mode Switcher (Table | Split | Map)
+  document.querySelectorAll('[data-view-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => setViewMode(btn.dataset.viewMode));
+  });
+
+  // Map Intelligence Controls
+  el.mapMetroJumps.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-map-metro]');
+    if (!btn) return;
+    const slug = btn.dataset.mapMetro;
+    state.filters.metro = slug;
+    state.filters.bounds = null;
+    state.activeTerritoryId = null;
+    state.activeTerritoryName = null;
+    el.filterMetro.value = slug;
+    state.page = 1;
+    render();
+    mapController.flyToMetro(slug);
+  });
+
+  el.btnMapClusters.addEventListener('click', () => {
+    state.mapClusters = !state.mapClusters;
+    render();
+  });
+
+  el.btnMapHeat.addEventListener('click', () => {
+    state.mapHeat = !state.mapHeat;
+    render();
+    showToast(state.mapHeat ? 'Neighborhood heat overlay enabled' : 'Neighborhood heat overlay hidden');
+  });
+
+  el.btnFilterMapArea.addEventListener('click', () => {
+    const bounds = mapController.getCurrentBounds();
+    if (!bounds) {
+      showToast('Map view must be initialized first');
+      return;
+    }
+    state.filters.bounds = bounds;
+    state.activeTerritoryId = null;
+    state.activeTerritoryName = null;
+    state.page = 1;
+    render();
+    const processed = getProcessedRows();
+    showToast(`Filtered to map area (${processed.rows.length} leads)`);
+  });
+
+  el.btnClearTerritory.addEventListener('click', () => clearTerritoryFilter());
+  el.btnClearTerritoryChip.addEventListener('click', () => clearTerritoryFilter());
+
+  el.btnSaveTerritory.addEventListener('click', () => {
+    const bounds = state.filters.bounds || mapController.getCurrentBounds();
+    if (!bounds) {
+      showToast('Switch to Split or Map view to capture a territory area');
+      return;
+    }
+    state.pendingTerritoryBounds = bounds;
+    el.territoryNameInput.value = state.activeTerritoryName || '';
+    el.territoryBoundsPreview.textContent = formatBoundsSummary(bounds);
+    el.territoryMinScore.value = state.filters.scoreTier === 'Hot' ? '75' : state.filters.scoreTier === 'Warm' ? '55' : '0';
+    el.territoryLicenseSelect.value = state.filters.licenseType || 'all';
+    if (!el.territoryDialog.open) {
+      el.territoryDialog.removeAttribute('data-closing');
+      el.territoryDialog.showModal();
+    }
+    el.territoryNameInput.focus();
+  });
+
+  el.btnCloseTerritory.addEventListener('click', () => closeDialogAnimated(el.territoryDialog));
+  el.btnCancelTerritory.addEventListener('click', () => closeDialogAnimated(el.territoryDialog));
+
+  el.territoryForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = el.territoryNameInput.value.trim();
+    const bounds = state.pendingTerritoryBounds || mapController.getCurrentBounds();
+    if (!name || !bounds) return;
+
+    const updated = saveTerritoryAlert(
+      {
+        name,
+        bounds,
+        minScore: Number(el.territoryMinScore.value) || 0,
+        licenseType: el.territoryLicenseSelect.value || 'all',
+      },
+      undefined,
+      state.tenantId
+    );
+    state.savedTerritories = updated;
+    const created = updated[0];
+    if (created) {
+      state.filters.bounds = created.bounds;
+      state.activeTerritoryId = created.id;
+      state.activeTerritoryName = created.name;
+    }
+    closeDialogAnimated(el.territoryDialog);
+    render();
+    showToast(`Saved territory alert "${name}"`);
+  });
+
+  el.territoryAlertsList.addEventListener('click', (e) => {
+    const applyBtn = e.target.closest('[data-apply-territory]');
+    if (applyBtn) {
+      const id = applyBtn.dataset.applyTerritory;
+      const target = state.savedTerritories.find((t) => t.id === id);
+      if (!target) return;
+      state.filters.metro = 'all';
+      el.filterMetro.value = 'all';
+      state.filters.bounds = target.bounds;
+      state.activeTerritoryId = target.id;
+      state.activeTerritoryName = target.name;
+      if (target.licenseType && target.licenseType !== 'all') {
+        state.filters.licenseType = target.licenseType;
+        el.filterLicense.value = target.licenseType;
+      }
+      if (target.minScore >= 75) {
+        state.filters.scoreTier = 'Hot';
+        el.filterScore.value = 'Hot';
+      }
+      state.page = 1;
+      render();
+      mapController.fitToBounds(target.bounds);
+      showToast(`Applied territory "${target.name}"`);
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-delete-territory]');
+    if (delBtn) {
+      const id = delBtn.dataset.deleteTerritory;
+      state.savedTerritories = deleteTerritoryAlert(id, undefined, state.tenantId);
+      if (state.activeTerritoryId === id) {
+        clearTerritoryFilter(true);
+      } else {
+        render();
+      }
+      showToast('Territory alert removed');
+    }
+  });
+
+  el.mapHotspotsList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-hotspot-lat]');
+    if (!btn) return;
+    const lat = Number(btn.dataset.hotspotLat);
+    const lng = Number(btn.dataset.hotspotLng);
+    mapController.flyToPoint(lat, lng, 13);
+  });
+
   // Filters
   el.filterSearch.addEventListener('input', (e) => { state.filters.query = e.target.value; state.page = 1; render(); });
-  el.filterMetro.addEventListener('change', (e) => { state.filters.metro = e.target.value; state.page = 1; render(); });
+  el.filterMetro.addEventListener('change', (e) => {
+    state.filters.metro = e.target.value;
+    state.filters.bounds = null;
+    state.activeTerritoryId = null;
+    state.activeTerritoryName = null;
+    state.page = 1;
+    render();
+    if (state.viewMode !== 'table' && mapController.isReady()) {
+      mapController.flyToMetro(state.filters.metro);
+    }
+  });
   el.filterLicense.addEventListener('change', (e) => { state.filters.licenseType = e.target.value; state.page = 1; render(); });
   el.filterScore.addEventListener('change', (e) => { state.filters.scoreTier = e.target.value; state.page = 1; render(); });
   el.filterCrm.addEventListener('change', (e) => { state.filters.crmTag = e.target.value; state.page = 1; render(); });
@@ -1135,7 +1504,7 @@ function wireEvents() {
     render();
   });
 
-  for (const dialogEl of [el.drawer, el.proAuthDialog, el.workspaceDialog]) {
+  for (const dialogEl of [el.drawer, el.proAuthDialog, el.workspaceDialog, el.territoryDialog]) {
     dialogEl.addEventListener('cancel', (event) => {
       if (!supportsTopLayerExit()) {
         event.preventDefault();

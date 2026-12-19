@@ -356,7 +356,8 @@ export function buildPhiladelphiaSql(limit = 60, lookbackDays = 90) {
   const safeLimit = Math.max(1, Math.min(200, Math.floor(Number(limit) || 60)));
   return [
     'SELECT licensenum, licensetype, licensestatus, initialissuedate, mostrecentissuedate, expirationdate,',
-    'business_name, legalname, legalentitytype, address, zip, business_mailing_address, ownercontact1name',
+    'business_name, legalname, legalentitytype, address, zip, business_mailing_address, ownercontact1name,',
+    'ST_Y(the_geom) AS lat, ST_X(the_geom) AS lng',
     'FROM business_licenses',
     "WHERE licensetype IN ('Food Preparing and Serving (30+ SEATS)', 'Food Preparing and Serving', 'Sidewalk Cafe', 'Special Assembly Occupancy')",
     `AND initialissuedate >= '${cutoff}'`,
