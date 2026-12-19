@@ -23,9 +23,18 @@ import {
   formatExportFilename,
 } from '../src/csv.js';
 import {
+  PRO_PASSWORD_HASH,
+  sha256Hex,
+  verifyProPassword,
+} from '../src/auth.js';
+import {
+  isProUnlocked,
   loadLeadStatuses,
+  loadPlanMode,
+  savePlanMode,
   setLeadNote,
   setLeadStatus,
+  setProUnlocked,
 } from '../src/storage.js';
 
 test('normalizeRecord handles null and missing optional fields without throwing', () => {
@@ -269,3 +278,35 @@ test('normalizePhiladelphiaRecord parses L&I fields, ownerName, address/ZIP, and
   assert.ok(csvOut.csv.includes('Benjamin Gander'));
   assert.ok(csvOut.csv.includes('Philadelphia'));
 });
+
+test('Pro Demo password gate defaults to Free mode until unlocked via SHA-256 verification', async () => {
+  const backing = new Map();
+  const mockStorage = {
+    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
+    setItem: (k, v) => backing.set(k, String(v)),
+    removeItem: (k) => backing.delete(k),
+  };
+
+  // Even if legacy plan key was set to "pro", locked browsers stay in "free" mode
+  mockStorage.setItem('newopening_radar_plan_v1', 'pro');
+  assert.equal(isProUnlocked(mockStorage), false);
+  assert.equal(loadPlanMode(mockStorage), 'free');
+
+  // Invalid / empty passwords must fail
+  assert.equal(await verifyProPassword(''), false);
+  assert.equal(await verifyProPassword('wrong-password'), false);
+  assert.equal(await sha256Hex('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(PRO_PASSWORD_HASH.length, 64);
+
+  // Unlocking persists across reloads and enables Pro mode
+  setProUnlocked(true, mockStorage);
+  savePlanMode('pro', mockStorage);
+  assert.equal(isProUnlocked(mockStorage), true);
+  assert.equal(loadPlanMode(mockStorage), 'pro');
+
+  // Locking revokes Pro access and falls back to Free mode
+  setProUnlocked(false, mockStorage);
+  assert.equal(isProUnlocked(mockStorage), false);
+  assert.equal(loadPlanMode(mockStorage), 'free');
+});
+

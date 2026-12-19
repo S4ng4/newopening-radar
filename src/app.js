@@ -15,12 +15,15 @@ import {
   paginateRecords,
   sortRecords,
 } from './filters.js';
+import { verifyProPassword } from './auth.js';
 import {
+  isProUnlocked,
   loadLeadStatuses,
   loadPlanMode,
   savePlanMode,
   setLeadNote,
   setLeadStatus,
+  setProUnlocked,
 } from './storage.js';
 
 const PAGE_SIZE = 25;
@@ -32,7 +35,8 @@ const state = {
   sourceMode: 'loading',
   metrosLoaded: 0,
   leadStatuses: loadLeadStatuses(),
-  planMode: loadPlanMode(), // 'pro' | 'free'
+  proUnlocked: isProUnlocked(),
+  planMode: loadPlanMode(), // 'free' by default until Pro Demo unlocked
   filters: {
     query: '',
     metro: 'all',
@@ -56,6 +60,8 @@ const el = {
   sourceText: document.getElementById('feed-source-text'),
   btnPlanFree: document.getElementById('btn-plan-free'),
   btnPlanPro: document.getElementById('btn-plan-pro'),
+  proLockIcon: document.getElementById('pro-lock-icon'),
+  btnLockPro: document.getElementById('btn-lock-pro'),
   btnRefresh: document.getElementById('btn-refresh'),
   freeBanner: document.getElementById('free-tier-banner'),
   btnUnlockPro: document.getElementById('btn-unlock-pro'),
@@ -107,6 +113,14 @@ const el = {
   templateBodyText: document.getElementById('template-body-text'),
   btnCopyTemplate: document.getElementById('btn-copy-template'),
   btnMailtoTemplate: document.getElementById('btn-mailto-template'),
+
+  proAuthDialog: document.getElementById('pro-auth-dialog'),
+  proAuthForm: document.getElementById('pro-auth-form'),
+  proPasswordInput: document.getElementById('pro-password-input'),
+  btnTogglePassword: document.getElementById('btn-toggle-password'),
+  proAuthError: document.getElementById('pro-auth-error'),
+  btnCloseAuth: document.getElementById('btn-close-auth'),
+  btnCancelAuth: document.getElementById('btn-cancel-auth'),
 
   toast: document.getElementById('toast'),
 };
@@ -301,6 +315,8 @@ function render() {
   el.btnPlanFree.setAttribute('aria-pressed', String(isFree));
   el.btnPlanPro.classList.toggle('is-active', !isFree);
   el.btnPlanPro.setAttribute('aria-pressed', String(!isFree));
+  el.proLockIcon.hidden = state.proUnlocked;
+  el.btnLockPro.hidden = !state.proUnlocked;
   el.freeBanner.hidden = !isFree;
 
   renderKpis(processed);
@@ -739,6 +755,10 @@ function wireEvents() {
   el.btnEmptyReset.addEventListener('click', resetAllFilters);
 
   const switchPlan = (mode) => {
+    if (mode === 'pro' && !state.proUnlocked) {
+      openProAuthDialog();
+      return;
+    }
     state.planMode = mode;
     state.page = 1;
     savePlanMode(mode);
@@ -748,6 +768,97 @@ function wireEvents() {
   el.btnPlanFree.addEventListener('click', () => switchPlan('free'));
   el.btnPlanPro.addEventListener('click', () => switchPlan('pro'));
   el.btnUnlockPro.addEventListener('click', () => switchPlan('pro'));
+  el.btnLockPro.addEventListener('click', () => {
+    state.proUnlocked = false;
+    setProUnlocked(false);
+    state.planMode = 'free';
+    savePlanMode('free');
+    state.page = 1;
+    render();
+    showToast('Pro Demo locked — returned to Free Preview');
+  });
+
+  function openProAuthDialog() {
+    el.proPasswordInput.value = '';
+    el.proPasswordInput.type = 'password';
+    el.proPasswordInput.removeAttribute('aria-invalid');
+    el.proAuthError.hidden = true;
+    el.btnTogglePassword.textContent = 'Show';
+    el.btnTogglePassword.setAttribute('aria-pressed', 'false');
+    el.btnTogglePassword.setAttribute('aria-label', 'Show password');
+    if (!el.proAuthDialog.open) {
+      el.proAuthDialog.removeAttribute('data-closing');
+      el.proAuthDialog.showModal();
+    }
+    el.proPasswordInput.focus();
+  }
+
+  async function closeDialogAnimated(dialogEl) {
+    if (!dialogEl?.open) return;
+    if (!supportsTopLayerExit()) {
+      dialogEl.setAttribute('data-closing', '');
+      const animations = dialogEl.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 400)),
+        ]);
+      }
+      if (!dialogEl.hasAttribute('data-closing')) return;
+      dialogEl.removeAttribute('data-closing');
+    }
+    dialogEl.close();
+  }
+
+  el.btnTogglePassword.addEventListener('click', () => {
+    const showing = el.proPasswordInput.type === 'text';
+    el.proPasswordInput.type = showing ? 'password' : 'text';
+    el.btnTogglePassword.textContent = showing ? 'Show' : 'Hide';
+    el.btnTogglePassword.setAttribute('aria-pressed', String(!showing));
+    el.btnTogglePassword.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+    el.proPasswordInput.focus();
+  });
+
+  el.proPasswordInput.addEventListener('input', () => {
+    if (el.proPasswordInput.getAttribute('aria-invalid') === 'true') {
+      el.proPasswordInput.removeAttribute('aria-invalid');
+      el.proAuthError.hidden = true;
+    }
+  });
+
+  el.proAuthForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const candidate = el.proPasswordInput.value;
+    const ok = await verifyProPassword(candidate);
+    if (ok) {
+      state.proUnlocked = true;
+      setProUnlocked(true);
+      state.planMode = 'pro';
+      savePlanMode('pro');
+      state.page = 1;
+      await closeDialogAnimated(el.proAuthDialog);
+      render();
+      showToast('Pro Demo unlocked — full dataset enabled');
+    } else {
+      el.proAuthError.hidden = false;
+      el.proPasswordInput.setAttribute('aria-invalid', 'true');
+      el.proPasswordInput.select();
+      el.proPasswordInput.focus();
+    }
+  });
+
+  el.btnCloseAuth.addEventListener('click', () => closeDialogAnimated(el.proAuthDialog));
+  el.btnCancelAuth.addEventListener('click', () => closeDialogAnimated(el.proAuthDialog));
+  el.proAuthDialog.addEventListener('cancel', (event) => {
+    if (!supportsTopLayerExit()) {
+      event.preventDefault();
+      closeDialogAnimated(el.proAuthDialog);
+    }
+  });
+  el.proAuthDialog.addEventListener('close', () => {
+    el.proPasswordInput.value = '';
+    el.proAuthDialog.returnValue = '';
+  });
 
   el.btnRefresh.addEventListener('click', () => loadData(true));
 
@@ -835,17 +946,19 @@ function wireEvents() {
   });
 
   if (!('closedBy' in HTMLDialogElement.prototype)) {
-    const isOutside = (e) => {
-      const r = el.drawer.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    let pressedOutside = false;
-    el.drawer.addEventListener('pointerdown', (e) => {
-      pressedOutside = isOutside(e);
-    });
-    el.drawer.addEventListener('pointerup', (e) => {
-      if (pressedOutside && isOutside(e)) closeDrawerAnimated();
-    });
+    for (const dialogEl of [el.drawer, el.proAuthDialog]) {
+      const isOutside = (e) => {
+        const r = dialogEl.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialogEl.addEventListener('pointerdown', (e) => {
+        pressedOutside = isOutside(e);
+      });
+      dialogEl.addEventListener('pointerup', (e) => {
+        if (pressedOutside && isOutside(e)) closeDialogAnimated(dialogEl);
+      });
+    }
   }
 
   [el.drawerBtnInteresting, el.drawerBtnContacted].forEach((btn) => {

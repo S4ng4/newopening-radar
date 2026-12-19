@@ -38,9 +38,16 @@
           </span>
 
           <div class="plan-switcher" role="group" aria-label="Plan tier">
-            <button type="button" id="btn-plan-free" class="plan-btn" aria-pressed="false">Free (15)</button>
-            <button type="button" id="btn-plan-pro" class="plan-btn is-active" aria-pressed="true">Pro Demo</button>
+            <button type="button" id="btn-plan-free" class="plan-btn is-active" aria-pressed="true">Free (15)</button>
+            <button type="button" id="btn-plan-pro" class="plan-btn" aria-pressed="false">
+              <span id="pro-lock-icon" aria-hidden="true">🔒</span>
+              <span>Pro Demo</span>
+            </button>
           </div>
+
+          <button type="button" id="btn-lock-pro" class="btn btn-ghost btn-sm" hidden title="Lock Pro Demo and return to Free preview">
+            Lock Pro
+          </button>
 
           <button type="button" id="btn-refresh" class="btn btn-secondary" title="Refresh data from live US feeds">
             <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -353,6 +360,59 @@
         </section>
       </div>
     </div>
+  </dialog>
+
+  <!-- Pro Demo Password Dialog (Native <dialog>) -->
+  <dialog id="pro-auth-dialog" closedby="any" aria-labelledby="pro-auth-title">
+    <form id="pro-auth-form" class="auth-modal-shell" novalidate>
+      <header class="auth-modal-header">
+        <div class="auth-modal-title-row">
+          <span class="auth-lock-badge" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </span>
+          <div>
+            <h1 id="pro-auth-title" class="auth-modal-title">Unlock Pro Demo</h1>
+            <p class="auth-modal-subtitle">Enter the Pro Demo password for full history &amp; unlimited CSV export.</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-auth" class="icon-btn" aria-label="Close password dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="auth-modal-body">
+        <label for="pro-password-input" class="field-label">Password</label>
+        <div class="password-input-wrap">
+          <input
+            id="pro-password-input"
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            placeholder="Enter Pro Demo password"
+            aria-describedby="pro-auth-error"
+            autofocus
+            required
+          />
+          <button type="button" id="btn-toggle-password" class="password-toggle-btn" aria-label="Show password" aria-pressed="false">
+            Show
+          </button>
+        </div>
+        <p id="pro-auth-error" class="auth-error-msg" role="alert" aria-live="polite" hidden>
+          Incorrect password. Please try again.
+        </p>
+      </div>
+
+      <footer class="auth-modal-footer">
+        <button type="button" id="btn-cancel-auth" class="btn btn-secondary">Cancel</button>
+        <button type="submit" id="btn-submit-auth" class="btn btn-primary">Unlock Pro Demo</button>
+      </footer>
+    </form>
   </dialog>
 
   <!-- Toast Feedback Container -->

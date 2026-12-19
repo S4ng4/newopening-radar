@@ -1,10 +1,13 @@
 /**
  * localStorage persistence for CRM lead states ("contacted" / "interested"),
- * user notes, and plan mode. Seamlessly normalizes legacy Italian status keys.
+ * user notes, Pro Demo unlock state, and plan mode.
  */
+
+import { PRO_PASSWORD_HASH } from './auth.js';
 
 const STORAGE_KEY = 'newopening_radar_crm_v1';
 const PLAN_KEY = 'newopening_radar_plan_v1';
+const PRO_UNLOCK_KEY = 'newopening_radar_pro_unlocked_v1';
 
 const STATUS_ALIASES = {
   contattato: 'contacted',
@@ -123,11 +126,45 @@ export function setLeadNote(statuses, leadId, note, storageOverride) {
 }
 
 /**
- * Load plan mode ("pro" | "free").
+ * Check whether Pro Demo has been unlocked with a valid password in this browser.
+ */
+export function isProUnlocked(storageOverride) {
+  const store = getStorage(storageOverride);
+  if (!store) return false;
+  try {
+    return store.getItem(PRO_UNLOCK_KEY) === PRO_PASSWORD_HASH;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Persist or revoke the Pro Demo unlock token in localStorage.
+ */
+export function setProUnlocked(unlocked, storageOverride) {
+  const store = getStorage(storageOverride);
+  if (!store) return false;
+  try {
+    if (unlocked) {
+      store.setItem(PRO_UNLOCK_KEY, PRO_PASSWORD_HASH);
+    } else if (typeof store.removeItem === 'function') {
+      store.removeItem(PRO_UNLOCK_KEY);
+    } else {
+      store.setItem(PRO_UNLOCK_KEY, '');
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Load plan mode ("pro" | "free"). Defaults to "free" unless Pro Demo is unlocked.
  */
 export function loadPlanMode(storageOverride) {
+  if (!isProUnlocked(storageOverride)) return 'free';
   const store = getStorage(storageOverride);
-  if (!store) return 'pro';
+  if (!store) return 'free';
   try {
     const value = store.getItem(PLAN_KEY);
     return value === 'free' ? 'free' : 'pro';
@@ -140,7 +177,8 @@ export function savePlanMode(mode, storageOverride) {
   const store = getStorage(storageOverride);
   if (!store) return;
   try {
-    store.setItem(PLAN_KEY, mode === 'free' ? 'free' : 'pro');
+    const safeMode = mode === 'pro' && isProUnlocked(storageOverride) ? 'pro' : 'free';
+    store.setItem(PLAN_KEY, safeMode);
   } catch {
     // Ignore storage quota errors
   }
