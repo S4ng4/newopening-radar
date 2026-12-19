@@ -604,3 +604,17 @@ test('Weekly landing demo dataset exposes exactly 3 openings per city on a 7-day
     }
   }
 });
+
+test('Standalone concept-test landing.html contains zero links to index.html and zero out-of-scope SaaS claims', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../landing.html', import.meta.url), 'utf8');
+  const js = readFileSync(new URL('../src/landing.js', import.meta.url), 'utf8');
+  const combined = `${html}\n${js}`;
+
+  assert.doesNotMatch(combined, /index\.html/i);
+  assert.doesNotMatch(combined, /s4ng4\.github\.io/i);
+  assert.doesNotMatch(combined, /open app|open radar|launch |view workspace/i);
+  assert.doesNotMatch(combined, /\$99|\$199|exclusiv|\bcrm\b|\bcsv\b|alert|digest|real-time|owner contact/i);
+  assert.match(html, /href="#request-sample"/);
+  assert.match(html, /Refreshed every 7 days/i);
+});

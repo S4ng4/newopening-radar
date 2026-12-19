@@ -1,17 +1,15 @@
 /**
- * New Opening Radar — Interactive 2026 Landing Page Controller.
+ * New Opening Radar — Standalone Concept-Test Landing Page Controller.
  *
- * Features:
- *   1. Loads weekly 7-day refreshed demo data (`assets/landing/weekly-demo.json`)
- *      showing exactly 3 verified latest openings per US city across 9 metros.
- *   2. Accessible city tab switcher (click + ArrowLeft/ArrowRight keyboard nav).
- *   3. 7-day refresh cadence badge + live countdown to next scheduled weekly update.
- *   4. 2026 interactive cursor spotlight glow on glass Bento/demo cards.
- *   5. Modern Web Guidance fallbacks for browsers without native CSS scroll-driven
- *      animations (`animation-timeline: scroll()` and `view()`).
+ * - Loads weekly 7-day refreshed filings (`./assets/landing/weekly-demo.json`)
+ *   showing 3 newest real filings per US metro across 9 supported cities.
+ * - Zero links to the main app; only Google Maps per card and the
+ *   on-page "Request a sample for your city" form (`#request-sample`).
+ * - Provides Modern Web Guidance fallbacks for scroll progress & reveal animations.
  */
 
 const DEMO_JSON_URL = './assets/landing/weekly-demo.json';
+const SAMPLE_REQUEST_EMAIL = 'hello@newopeningradar.com';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -148,10 +146,18 @@ function renderCityDemo(demoData, activeSlug) {
     .join('');
 
   if (cityTitleEl) {
-    cityTitleEl.textContent = `${selected.name}, ${selected.state} — 3 Latest Filings`;
+    cityTitleEl.textContent = `${selected.name}, ${selected.state} — 3 Newest Filings`;
   }
   if (citySourceEl) {
-    citySourceEl.textContent = `Source: ${selected.provider} · 7-day cycle`;
+    citySourceEl.textContent = `Source: ${selected.provider} · Refreshed every 7 days`;
+  }
+
+  // Sync the sample request city dropdown when a visitor picks a city
+  const reqCitySelect = document.getElementById('req-city');
+  if (reqCitySelect) {
+    const label = `${selected.name}, ${selected.state}`;
+    const match = [...reqCitySelect.options].find((o) => o.value === label);
+    if (match) reqCitySelect.value = label;
   }
 
   const cards = (selected.openings || []).slice(0, 3);
@@ -176,11 +182,10 @@ function renderCityDemo(demoData, activeSlug) {
             <span class="signal-chip ${geoCls}">${escapeHtml(geoLabel)}</span>
           </div>
           <div class="demo-card-meta">
-            <span class="demo-source-line">${escapeHtml(item.sourceName)} · ${escapeHtml(item.estimatedOpening || 'Timeline unverified')}</span>
-            <div class="demo-card-actions">
-              <a class="demo-link" href="${escapeHtml(item.mapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
-              <a class="demo-link demo-link-primary" href="./index.html">Open in Radar →</a>
-            </div>
+            <span class="demo-source-line">${escapeHtml(item.sourceName)}</span>
+            <a class="demo-maps-link" href="${escapeHtml(item.mapsUrl)}" target="_blank" rel="noopener noreferrer">
+              View Location on Google Maps <span aria-hidden="true">↗</span>
+            </a>
           </div>
         </article>
       `;
@@ -205,7 +210,6 @@ async function initWeeklyDemo() {
     renderCityDemo(demoData, activeSlug);
   }
 
-  // Fetch latest weekly JSON refreshed every 7 days by GitHub Actions
   try {
     const res = await fetch(DEMO_JSON_URL, { headers: { Accept: 'application/json' } });
     if (res.ok) {
@@ -216,7 +220,7 @@ async function initWeeklyDemo() {
       }
     }
   } catch {
-    // Keep embedded bootstrap snapshot if offline / file:// preview
+    // Keep embedded fallback snapshot when opened offline
   }
 
   const tabsEl = document.getElementById('demo-city-tabs');
@@ -244,8 +248,42 @@ async function initWeeklyDemo() {
 
     const nextSlug = tabs[nextIdx].dataset.citySlug;
     activeSlug = nextSlug;
-    renderCityDemo(demoData, activeSlug);
+    renderCityDemo(demoData, nextSlug);
     document.getElementById(`tab-${nextSlug}`)?.focus();
+  });
+}
+
+function initSampleRequestForm() {
+  const form = document.getElementById('sample-request-form');
+  const statusEl = document.getElementById('sample-form-status');
+  if (!form || !statusEl) return;
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const city = document.getElementById('req-city')?.value?.trim() || '';
+    const category = document.getElementById('req-category')?.value?.trim() || '';
+    const email = document.getElementById('req-email')?.value?.trim() || '';
+
+    if (!category || !email || !email.includes('@')) {
+      statusEl.classList.add('is-error');
+      statusEl.textContent = 'Please enter your supplier category and a valid work email.';
+      return;
+    }
+
+    statusEl.classList.remove('is-error');
+    const subject = `Sample Request — ${city} (${category})`;
+    const body = [
+      `Hi New Opening Radar team,`,
+      ``,
+      `Please send a weekly sample of recent public hospitality filings for my market:`,
+      `- City / Metro: ${city}`,
+      `- Supplier Category: ${category}`,
+      `- Work Email: ${email}`,
+    ].join('\n');
+
+    const mailtoUrl = `mailto:${SAMPLE_REQUEST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    statusEl.textContent = `Prepared sample request for ${city}. Opening your email client...`;
+    window.location.href = mailtoUrl;
   });
 }
 
@@ -253,3 +291,4 @@ initScrollProgressFallback();
 initRevealFallback();
 initCursorSpotlights();
 initWeeklyDemo();
+initSampleRequestForm();
