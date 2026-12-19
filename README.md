@@ -4,11 +4,11 @@ Hospitality pre-opening intelligence & B2B commercial lead generation platform. 
 
 > **Data Governance Principle:** Administrative license and permit filings are **never** presented as confirmed openings. Every inferred attribute (score, license class, segment, opening window) is explicitly tagged `Inferred` and linked to its original traceable source record.
 
-## Architecture (Milestones 1 & 3)
+## Architecture & Brand System (Milestones 1 & 3)
 
-See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for the full technical design, data governance model, and multi-milestone SaaS roadmap.
+See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for the data governance model and roadmap, and [`docs/BRAND.md`](./docs/BRAND.md) + [`assets/brand/`](./assets/brand/) for the **Signal Intelligence** brand kit (`60/30/10` Midnight Ink · Slate Blue · Signal Lime, Space Grotesk + IBM Plex Mono, and SVG logo suite).
 
-- [`index.html`](./index.html) & [`styles.css`](./styles.css) — Bloomberg-simplified BI interface with native **Light & Dark themes** (`color-scheme` + `light-dark()`), 4 high-density KPI cards, sticky multi-facet filters, `Table | Split | Map` workspace views, sortable 25-row paginated table, and native `<dialog>` overlays.
+- [`index.html`](./index.html) & [`styles.css`](./styles.css) — **Signal Intelligence** dark-first BI interface (with Light companion theme), Signal Sweep SVG identity, 4 high-density KPI cards, sticky multi-facet filters, `Table | Split | Map` workspace views, sortable 25-row paginated table, and native `<dialog>` overlays.
 - [`src/geo.js`](./src/geo.js) & [`src/map.js`](./src/map.js) — **Map Intelligence & Territory Planning** (Milestone 3): observed parcel coordinates (`ST_Y`/`ST_X` on Philadelphia L&I) vs. explicitly labeled inferred ZIP/city/metro centroids (PourWire), zoom-aware score clusters, neighborhood heat density overlay, bounding-box territory filters synced to table & CSV, and synced Light/Dark Esri Canvas basemaps via Leaflet.
 - [`src/records.js`](./src/records.js) — Administrative `SourceRecord` layer retaining `sourceId`, `sourceName`, `sourceRecordId`, `originalRecord`, `collectedAt`, `lastVerifiedAt`, observed coordinates, and deterministic `quality` indicators (`score`, `tier`, `flags`).
 - [`src/entities.js`](./src/entities.js) — Cross-filing **Entity Resolution & Deduplication** engine aggregating 1..N linked `SourceRecord`s into a single canonical `CommercialLead`.

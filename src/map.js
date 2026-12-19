@@ -175,6 +175,7 @@ export function createMapController({ container, onSelectLead, onViewportChange 
     if (target === currentScheme && baseTileLayer) return;
     currentScheme = target;
     attachTileLayers(currentScheme);
+    renderBoundsRect();
   }
 
   function renderHeatOnly() {
@@ -186,7 +187,7 @@ export function createMapController({ container, onSelectLead, onViewportChange 
     const hotspots = computeNeighborhoodHeat(lastRenderState.leads, 24);
     for (const spot of hotspots) {
       const baseRadius = 750 + spot.intensity * 2600;
-      const fillColor = spot.hotCount > 0 ? '#F43F5E' : '#F59E0B';
+      const fillColor = spot.hotCount > 0 ? '#FF647C' : '#FFBF69';
 
       // Outer density halo
       L.circle([spot.lat, spot.lng], {
@@ -290,17 +291,18 @@ export function createMapController({ container, onSelectLead, onViewportChange 
     }
     const b = lastRenderState.activeBounds;
     if (!b) return;
+    const stroke = currentScheme === 'light' ? '#3F6B00' : '#C7F36B';
     boundsRect = L.rectangle(
       [
         [b.south, b.west],
         [b.north, b.east],
       ],
       {
-        color: '#2563EB',
+        color: stroke,
         weight: 2,
         dashArray: '6 5',
-        fillColor: '#3B82F6',
-        fillOpacity: 0.08,
+        fillColor: '#C7F36B',
+        fillOpacity: 0.09,
         interactive: false,
       }
     ).addTo(map);

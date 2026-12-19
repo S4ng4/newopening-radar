@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="light dark" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0B1220" />
   <script>
     try {
       var savedScheme = localStorage.getItem('color-scheme');
@@ -12,12 +13,21 @@
       }
     } catch (e) {}
   </script>
-  <title>NewOpening Radar — Hospitality Pre-Opening Intelligence &amp; B2B CRM</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F172A'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2394A3B8' stroke-width='2' opacity='0.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Cpath d='M16 16l7-7' stroke='%2360A5FA' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <meta name="description" content="B2B hospitality pre-opening intelligence platform transforming traceable US liquor and business license filings into scored, deduplicated commercial leads." />
+  <title>New Opening Radar — See what’s opening. Before everyone else.</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="./assets/brand/app-icon-dark.svg" />
+  <meta name="description" content="Signal Intelligence for B2B hospitality pre-opening discovery: traceable US license filings, deterministic lead scoring, territory maps, and multi-tenant CRM." />
+  <meta property="og:title" content="New Opening Radar — See what’s opening. Before everyone else." />
+  <meta property="og:description" content="Discover. Analyze. Act. Traceable US hospitality filings, lead scoring, and territory intelligence." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./assets/brand/og-card.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="New Opening Radar — Signal Intelligence" />
+  <meta name="twitter:description" content="See what’s opening. Before everyone else." />
+  <meta name="twitter:image" content="./assets/brand/og-card.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
@@ -29,16 +39,18 @@
       <div class="topbar-inner">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9" opacity="0.3" />
-              <circle cx="12" cy="12" r="5" opacity="0.6" />
-              <path d="M12 12l5-5" />
-              <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+              <path d="M16 4.5A11.5 11.5 0 1 0 26.8 19.9" stroke="#F4F7FC" stroke-width="2" stroke-linecap="round" opacity="0.92" />
+              <path d="M16 8.3A7.7 7.7 0 1 0 23.2 18.6" stroke="#F4F7FC" stroke-width="1.9" stroke-linecap="round" opacity="0.72" />
+              <path d="M16 12.1A3.9 3.9 0 1 0 19.7 17.3" stroke="#F4F7FC" stroke-width="1.8" stroke-linecap="round" opacity="0.58" />
+              <path d="M16 16L23.5 9.2A10.2 10.2 0 0 1 26.1 15.6L16 16Z" fill="#C7F36B" />
+              <circle class="brand-signal-dot" cx="16" cy="16" r="2.2" fill="#C7F36B" />
             </svg>
           </div>
+          <span class="brand-divider" aria-hidden="true"></span>
           <div class="brand-text">
-            <h1 class="brand-title">NewOpening Radar</h1>
-            <p class="brand-subtitle">Hospitality Pre-Opening Intelligence · Traceable Public Filings</p>
+            <h1 class="brand-title">New Opening <span class="brand-title-radar">Radar</span></h1>
+            <p class="brand-subtitle">See what’s opening. Before everyone else. · Discover · Analyze · Act</p>
           </div>
         </div>
 
@@ -69,7 +81,7 @@
             Lock Pro
           </button>
 
-          <button type="button" id="btn-theme-toggle" class="icon-btn" title="Switch light / dark theme" aria-label="Toggle color theme">
+          <button type="button" id="btn-theme-toggle" class="icon-btn" title="Switch light / dark theme" aria-label="Switch to light theme">
             <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
@@ -93,7 +105,7 @@
     </header>
 
     <main class="main-content">
-      <!-- BI KPI Strip (4 high-density cards) -->
+      <!-- Signal Intelligence KPI Strip (4 high-density cards) -->
       <section class="kpi-grid" aria-label="Business intelligence metrics">
         <article class="kpi-card">
           <div class="kpi-header">
@@ -109,7 +121,7 @@
           <p id="kpi-status-breakdown" class="kpi-subtext">Resolving source filings...</p>
         </article>
 
-        <article class="kpi-card">
+        <article class="kpi-card kpi-card-signal">
           <div class="kpi-header">
             <span class="kpi-label">High-Priority Signals (≥75)</span>
             <span class="kpi-icon kpi-icon-rose" aria-hidden="true">

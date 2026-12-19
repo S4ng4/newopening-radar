@@ -289,38 +289,36 @@ function getSystemColorScheme() {
 
 function getEffectiveColorScheme() {
   const meta = document.querySelector('meta[name="color-scheme"]');
-  if (meta?.content === 'dark' || meta?.content === 'light') return meta.content;
-  return getSystemColorScheme();
+  if (meta?.content === 'light') return 'light';
+  return 'dark';
 }
 
 function applyColorScheme(value) {
+  const resolved = value === 'light' ? 'light' : 'dark';
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) {
-    meta.content = value === 'dark' || value === 'light' ? value : 'light dark';
+    meta.content = resolved;
   }
-  const current = getEffectiveColorScheme();
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.content = resolved === 'light' ? '#F4F7FC' : '#0B1220';
+  }
   el.btnThemeToggle.setAttribute(
     'aria-label',
-    current === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+    resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
   );
-  mapController.syncTheme(current);
+  mapController.syncTheme(resolved);
 }
 
 function toggleColorScheme() {
   const rendered = getEffectiveColorScheme();
   const target = rendered === 'dark' ? 'light' : 'dark';
-  const sys = getSystemColorScheme();
   try {
-    if (target === sys) {
-      localStorage.removeItem('color-scheme');
-      applyColorScheme('light dark');
-    } else {
-      localStorage.setItem('color-scheme', target);
-      applyColorScheme(target);
-    }
+    localStorage.setItem('color-scheme', target);
   } catch {
-    applyColorScheme(target);
+    // Ignore storage write error
   }
+  applyColorScheme(target);
 }
 
 /* ---------------- Workspace / Multi-Tenant UI ---------------- */

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220" fill="none">
+  <defs>
+    <radialGradient id="hGlow" cx="62%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#C7F36B" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#C7F36B" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0B1220" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="220" rx="20" fill="#0B1220"/>
+  <!-- Signal Sweep Emblem -->
+  <g transform="translate(26, 20)">
+    <circle cx="90" cy="90" r="82" fill="url(#hGlow)"/>
+    <path d="M90 16A74 74 0 1 0 159.4 115.6" stroke="#F4F7FC" stroke-width="9" stroke-linecap="round"/>
+    <path d="M90 38A52 52 0 1 0 138.8 108" stroke="#F4F7FC" stroke-width="8.5" stroke-linecap="round" opacity="0.78"/>
+    <path d="M90 60A30 30 0 1 0 118.2 100.4" stroke="#F4F7FC" stroke-width="8" stroke-linecap="round" opacity="0.6"/>
+    <path d="M90 90L139.6 46.6A66 66 0 0 1 155.4 85.8L90 90Z" fill="#C7F36B"/>
+    <circle cx="90" cy="90" r="9.5" fill="#C7F36B"/>
+  </g>
+  <!-- Divider -->
+  <line x1="224" y1="36" x2="224" y2="184" stroke="#263449" stroke-width="2"/>
+  <!-- 3-Level Wordmark -->
+  <text x="252" y="76" fill="#F4F7FC" font-family="'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" font-size="40" font-weight="700" letter-spacing="2">NEW</text>
+  <text x="252" y="122" fill="#F4F7FC" font-family="'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" font-size="40" font-weight="700" letter-spacing="2">OPENING</text>
+  <text x="252" y="168" fill="#C7F36B" font-family="'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" font-size="40" font-weight="700" letter-spacing="3">RADAR</text>
+  <text x="254" y="196" fill="#9BAAC0" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="500" letter-spacing="3.5">DISCOVER  ·  ANALYZE  ·  ACT</text>
+</svg>
