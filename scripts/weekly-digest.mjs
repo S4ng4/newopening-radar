@@ -21,36 +21,21 @@ import { sortRecords } from '../src/filters.js';
 const LOOKBACK_DAYS = Number(process.env.DIGEST_LOOKBACK_DAYS || 7);
 const cutoffTs = Date.now() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000;
 
-async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function main() {
   const all = [];
   for (const metro of DEFAULT_METROS) {
-    try {
-      if (metro.provider === 'phl-li') {
-        const url = `${PHILADELPHIA_API_BASE}?q=${encodeURIComponent(buildPhiladelphiaSql(50, Math.max(LOOKBACK_DAYS, 30)))}`;
-        const payload = await fetchJsonWithTimeout(url);
-        if (payload?.rows) all.push(...normalizePhiladelphiaFeed(payload.rows));
-      } else {
-        const url = `${POURWIRE_API_BASE}?metro=${metro.slug}&limit=50&ref=${POURWIRE_REF}-digest`;
-        const payload = await fetchJsonWithTimeout(url);
-        if (payload) all.push(...normalizeFeedResponse(payload));
-      }
-    } catch (err) {
-      console.error(`[weekly-digest] Skipping ${metro.slug}: ${err?.message || err}`);
+    if (metro.provider === 'phl-li') {
+      const url = `${PHILADELPHIA_API_BASE}?q=${encodeURIComponent(buildPhiladelphiaSql(50, Math.max(LOOKBACK_DAYS, 30)))}`;
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const payload = await res.json();
+      all.push(...normalizePhiladelphiaFeed(payload?.rows || []));
+    } else {
+      const url = `${POURWIRE_API_BASE}?metro=${metro.slug}&limit=50&ref=${POURWIRE_REF}-digest`;
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const payload = await res.json();
+      all.push(...normalizeFeedResponse(payload));
     }
   }
 

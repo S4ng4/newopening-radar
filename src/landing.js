@@ -1,19 +1,17 @@
 /**
- * New Opening Radar — 3D Coverflow Curved Carousel Landing Controller.
+ * New Opening Radar — Standalone Horizontal Radar Sweep Landing Controller.
  *
- * - 5-slide 3D Coverflow curved carousel (`01 Signal` .. `05 Sample`) where the active
- *   slide sits centered and previous/next slides visibly peek angled inward on both edges.
- * - Supports clicking peeking side slides, desktop mouse drag, touch horizontal swipe,
- *   mouse wheel / trackpad, side arrows, bottom dock controls, and keyboard arrows.
- * - Uses inert focus isolation on non-active slides and respects prefers-reduced-motion.
- * - Loads weekly 7-day refreshed filings (`./assets/landing/weekly-demo.json`)
- *   showing 3 newest real filings per US metro across 9 supported cities.
+ * - Converts vertical scroll into horizontal 360° radar sweep across 5 sectors on desktop
+ *   (powered by native CSS Scroll-Driven Animations with compositor JS fallback).
+ * - Drives live azimuth degree telemetry (000° -> 360°), sweeping laser readout,
+ *   sector navigation jumps, keyboard/trackpad support, and the 7-day refreshed
+ *   3-openings-per-city live demo.
  * - Zero links to the main app; only Google Maps per card and #request-sample form.
  */
 
 const DEMO_JSON_URL = './assets/landing/weekly-demo.json';
 const SAMPLE_REQUEST_EMAIL = 'hello@newopeningradar.com';
-const SLIDE_COUNT = 5;
+const SECTOR_COUNT = 5;
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -52,400 +50,176 @@ function tierClass(tier) {
   return 'tier-monitor';
 }
 
-function modSlide(n) {
-  return ((n % SLIDE_COUNT) + SLIDE_COUNT) % SLIDE_COUNT;
-}
-
-function initCoverflowCarousel() {
-  const stage = document.getElementById('cylinder-stage');
-  const slides = [...document.querySelectorAll('.carousel-slide')];
-  const sheets = slides.map((s) => s.querySelector('.face-sheet'));
-  const peekBtns = slides.map((s) => s.querySelector('.peek-trigger'));
-  const navLinks = [...document.querySelectorAll('.sector-link')];
-  const dockTicks = [...document.querySelectorAll('.hud-tick')];
-
+function initRadarSweep() {
+  const track = document.getElementById('radar-track');
+  const laserBeam = document.getElementById('radar-laser-beam');
+  const laserTag = document.getElementById('laser-tag');
   const azimuthNeedle = document.getElementById('azimuth-needle');
   const azimuthReadout = document.getElementById('azimuth-readout');
   const reticleBeam = document.getElementById('hero-reticle-beam');
   const backdropSweep = document.getElementById('radar-backdrop-sweep');
   const scaleFill = document.getElementById('hud-scale-fill');
   const sectorCountEl = document.getElementById('hud-sector-count');
+  const prevBtn = document.getElementById('hud-prev');
+  const nextBtn = document.getElementById('hud-next');
 
-  const prevBtns = [document.getElementById('hud-prev'), document.getElementById('edge-prev')].filter(Boolean);
-  const nextBtns = [document.getElementById('hud-next'), document.getElementById('edge-next')].filter(Boolean);
-
-  if (!stage || slides.length === 0) return;
+  const panels = [...document.querySelectorAll('.radar-panel')];
+  const navLinks = [...document.querySelectorAll('.sector-link')];
+  const hudTicks = [...document.querySelectorAll('.hud-tick')];
 
   const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const desktopMq = window.matchMedia('(min-width: 960px)');
+  const nativeScrollTimeline = CSS.supports('(animation-timeline: scroll()) and (animation-range: 0% 100%)');
 
-  let currentTurn = 0;
-  let targetTurn = 0;
-  let activeIdx = 0;
-  let isDragging = false;
+  let activeSector = 0;
   let rafId = 0;
-  let lastFrameTs = 0;
-  let wheelLockUntil = 0;
 
-  function updateChrome(idx) {
-    activeIdx = idx;
-    const prevIdx = modSlide(idx - 1);
-    const nextIdx = modSlide(idx + 1);
+  function isHorizontalMode() {
+    return desktopMq.matches && !reducedMotionMq.matches;
+  }
+
+  function getProgress() {
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.min(1, Math.max(0, window.scrollY / maxScroll));
+  }
+
+  function setActiveSector(idx) {
+    const clamped = Math.max(0, Math.min(SECTOR_COUNT - 1, idx));
+    activeSector = clamped;
 
     navLinks.forEach((el) => {
-      el.classList.toggle('is-active', Number(el.dataset.faceJump) === idx);
+      el.classList.toggle('is-active', Number(el.dataset.sectorJump) === clamped);
     });
-    dockTicks.forEach((el) => {
-      const isAct = Number(el.dataset.faceJump) === idx;
-      el.classList.toggle('is-active', isAct);
-      if (isAct) el.setAttribute('aria-current', 'page');
-      else el.removeAttribute('aria-current');
+    hudTicks.forEach((el) => {
+      el.classList.toggle('is-active', Number(el.dataset.sectorJump) === clamped);
     });
     if (sectorCountEl) {
-      sectorCountEl.textContent = `0${idx + 1} / 0${SLIDE_COUNT}`;
+      sectorCountEl.textContent = `0${clamped + 1} / 0${SECTOR_COUNT}`;
     }
-    if (scaleFill) {
-      scaleFill.style.transform = `scaleX(${((idx + 1) / SLIDE_COUNT).toFixed(4)})`;
-    }
-
-    slides.forEach((slide, i) => {
-      const isAct = i === idx;
-      const isPrev = i === prevIdx;
-      const isNext = i === nextIdx;
-      const isPeek = isPrev || isNext;
-
-      slide.classList.toggle('is-active', isAct);
-      slide.classList.toggle('is-peek', isPeek);
-      slide.classList.toggle('is-peek-prev', isPrev);
-      slide.classList.toggle('is-peek-next', isNext);
-
-      if (sheets[i]) sheets[i].inert = !isAct;
-      if (peekBtns[i]) peekBtns[i].tabIndex = isPeek ? 0 : -1;
-    });
   }
 
-  function renderCoverflow() {
-    const reduced = reducedMotionMq.matches;
-    const vw = window.innerWidth;
-    const isMobile = vw < 960;
-    const desktopCardW = Math.min(920, vw * 0.74);
+  function syncTelemetry() {
+    rafId = 0;
+    const progress = getProgress();
+    const deg = Math.round(progress * 360);
+    const degLabel = `${String(deg).padStart(3, '0')}°`;
 
-    slides.forEach((slide, i) => {
-      let d = ((i - currentTurn) % SLIDE_COUNT + SLIDE_COUNT) % SLIDE_COUNT;
-      if (d > SLIDE_COUNT / 2) d -= SLIDE_COUNT;
-      const absD = Math.abs(d);
-      const sheet = sheets[i];
-
-      if (reduced) {
-        const visible = absD < 0.5;
-        slide.style.visibility = visible ? 'visible' : 'hidden';
-        slide.style.opacity = visible ? '1' : '0';
-        slide.style.transform = 'none';
-        slide.style.zIndex = visible ? '30' : '1';
-        if (sheet) sheet.style.setProperty('--turn-glare', '0');
-        return;
-      }
-
-      if (absD > 2.05) {
-        slide.style.visibility = 'hidden';
-        slide.style.opacity = '0';
-        slide.style.zIndex = '1';
-        return;
-      }
-
-      let tx;
-      let tz;
-      let angleDeg;
-      let scale;
-      let opacity;
-
-      if (isMobile) {
-        tx = d * (vw * 0.9);
-        tz = -absD * 85;
-        angleDeg = -d * 16;
-        scale = Math.max(0.8, 1 - absD * 0.095);
-        opacity = absD <= 1.25 ? Math.max(0, 1 - absD * 0.45) : 0;
-      } else {
-        // Curved 3D Coverflow: center slide front, neighbors visibly peeking angled inward
-        const sign = d < 0 ? -1 : 1;
-        const offset1 = desktopCardW * 0.68;
-        const offset2 = desktopCardW * 1.06;
-        tx = absD <= 1
-          ? d * offset1
-          : sign * (offset1 + (absD - 1) * (offset2 - offset1));
-        tz = -absD * 195;
-        angleDeg = -Math.max(-44, Math.min(44, d * 26));
-        scale = Math.max(0.68, 1 - absD * 0.15);
-        opacity = absD <= 1
-          ? 1 - absD * 0.34
-          : Math.max(0, 0.66 - (absD - 1) * 0.62);
-      }
-
-      const persp = isMobile ? 1100 : 1450;
-      const glare = Math.min(1, absD * 0.9);
-      slide.style.visibility = opacity > 0.02 ? 'visible' : 'hidden';
-      slide.style.opacity = opacity.toFixed(3);
-      slide.style.zIndex = String(Math.round(30 - absD * 12));
-      slide.style.transform = `perspective(${persp}px) translate3d(${tx.toFixed(1)}px, 0px, ${tz.toFixed(1)}px) rotateY(${angleDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-      if (sheet) sheet.style.setProperty('--turn-glare', glare.toFixed(3));
-    });
-
-    // Sync subtle rotating azimuth dial & concentric backdrop with carousel angle
-    const deg = (((currentTurn * 72) % 360) + 360) % 360;
-    const degLabel = `${String(Math.round(deg) % 360).padStart(3, '0')}°`;
     if (azimuthReadout) azimuthReadout.textContent = degLabel;
+    if (laserTag) laserTag.textContent = degLabel;
 
-    const rot = `rotate(${deg.toFixed(2)}deg)`;
-    if (azimuthNeedle) azimuthNeedle.style.transform = rot;
-    if (reticleBeam) reticleBeam.style.transform = rot;
-    if (backdropSweep) backdropSweep.style.transform = rot;
-  }
-
-  function tick(ts) {
-    if (!lastFrameTs) lastFrameTs = ts;
-    const dt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));
-    lastFrameTs = ts;
-
-    if (!isDragging) {
-      if (reducedMotionMq.matches) {
-        currentTurn = targetTurn;
-      } else {
-        const alpha = 1 - Math.exp(-9.6 * dt);
-        currentTurn += (targetTurn - currentTurn) * alpha;
-        if (Math.abs(targetTurn - currentTurn) < 0.0008) {
-          currentTurn = targetTurn;
+    // Determine active sector based on horizontal progress or vertical viewport
+    if (isHorizontalMode()) {
+      const sectorIdx = Math.round(progress * (SECTOR_COUNT - 1));
+      setActiveSector(sectorIdx);
+    } else {
+      const midY = window.innerHeight * 0.35;
+      let closest = 0;
+      let bestDist = Infinity;
+      panels.forEach((panel, i) => {
+        const rect = panel.getBoundingClientRect();
+        const dist = Math.abs(rect.top - midY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          closest = i;
         }
+      });
+      setActiveSector(closest);
+    }
+
+    // Compositor JS fallback when native CSS Scroll-Driven Animations are unavailable
+    if (!nativeScrollTimeline && !reducedMotionMq.matches) {
+      const rot = `rotate(${(progress * 360).toFixed(2)}deg)`;
+      if (azimuthNeedle) azimuthNeedle.style.transform = rot;
+      if (reticleBeam) reticleBeam.style.transform = rot;
+      if (backdropSweep) backdropSweep.style.transform = rot;
+
+      if (laserBeam) {
+        const xVw = 5 + progress * 92;
+        laserBeam.style.transform = `translate3d(${xVw.toFixed(2)}vw, 0, 0)`;
+      }
+
+      if (isHorizontalMode()) {
+        if (track) track.style.transform = `translate3d(${(-progress * 80).toFixed(3)}%, 0, 0)`;
+        if (scaleFill) scaleFill.style.transform = `scaleX(${progress.toFixed(4)})`;
+      } else if (track) {
+        track.style.transform = '';
       }
     }
-
-    renderCoverflow();
-
-    if (isDragging || currentTurn !== targetTurn) {
-      rafId = window.requestAnimationFrame(tick);
-    } else {
-      rafId = 0;
-      lastFrameTs = 0;
-    }
   }
 
-  function startLoop() {
+  function scheduleSync() {
     if (!rafId) {
-      lastFrameTs = 0;
-      rafId = window.requestAnimationFrame(tick);
+      rafId = window.requestAnimationFrame(syncTelemetry);
     }
   }
 
-  function turnBy(delta) {
-    stage.scrollLeft = 0;
-    targetTurn = Math.round(targetTurn) + delta;
-    updateChrome(modSlide(targetTurn));
-    startLoop();
+  function jumpToSector(idx) {
+    const target = Math.max(0, Math.min(SECTOR_COUNT - 1, idx));
+    const behavior = reducedMotionMq.matches ? 'auto' : 'smooth';
+
+    if (isHorizontalMode()) {
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const y = (target / (SECTOR_COUNT - 1)) * maxScroll;
+      window.scrollTo({ top: y, behavior });
+    } else {
+      const panel = panels[target];
+      if (panel) {
+        const y = panel.getBoundingClientRect().top + window.scrollY - 64;
+        window.scrollTo({ top: Math.max(0, y), behavior });
+      }
+    }
   }
 
-  function jumpToSlide(destIdx) {
-    stage.scrollLeft = 0;
-    const normalizedDest = modSlide(destIdx);
-    const currentBase = Math.round(targetTurn);
-    const curIdx = modSlide(currentBase);
-    let delta = normalizedDest - curIdx;
-    if (delta > SLIDE_COUNT / 2) delta -= SLIDE_COUNT;
-    if (delta < -SLIDE_COUNT / 2) delta += SLIDE_COUNT;
-    targetTurn = currentBase + delta;
-    updateChrome(normalizedDest);
-    startLoop();
-  }
-
-  // Click navigation (header links, CTAs, peeking side slides, bottom dock ticks)
   document.addEventListener('click', (e) => {
-    const trigger = e.target.closest('[data-face-jump]');
+    const trigger = e.target.closest('[data-sector-jump]');
     if (!trigger) return;
-    const idx = Number(trigger.dataset.faceJump);
+    const idx = Number(trigger.dataset.sectorJump);
     if (!Number.isFinite(idx)) return;
     e.preventDefault();
-    jumpToSlide(idx);
+    jumpToSector(idx);
   });
 
-  prevBtns.forEach((btn) => btn.addEventListener('click', () => turnBy(-1)));
-  nextBtns.forEach((btn) => btn.addEventListener('click', () => turnBy(1)));
+  if (prevBtn) prevBtn.addEventListener('click', () => jumpToSector(activeSector - 1));
+  if (nextBtn) nextBtn.addEventListener('click', () => jumpToSector(activeSector + 1));
 
-  // Keyboard navigation
+  // Keyboard Left/Right sweeps horizontally between radar sectors on desktop
   document.addEventListener('keydown', (e) => {
+    if (!isHorizontalMode()) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (document.activeElement?.getAttribute('role') === 'tab') return;
-    if (e.key === 'ArrowRight' || e.key === 'PageDown') {
-      e.preventDefault();
-      turnBy(1);
-    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-      e.preventDefault();
-      turnBy(-1);
-    }
+    e.preventDefault();
+    jumpToSector(activeSector + (e.key === 'ArrowRight' ? 1 : -1));
   });
 
-  // Mouse wheel / trackpad gesture -> fluid Coverflow carousel turn
-  stage.addEventListener(
+  // Convert horizontal trackpad swipes seamlessly into runway travel on desktop
+  window.addEventListener(
     'wheel',
     (e) => {
-      const sheet = sheets[activeIdx];
-      const absX = Math.abs(e.deltaX);
-      const absY = Math.abs(e.deltaY);
-      const dominant = absX > absY ? e.deltaX : e.deltaY;
-
-      if (absY >= absX && sheet && sheet.scrollHeight > sheet.clientHeight + 4) {
-        const atTop = sheet.scrollTop <= 1;
-        const atBottom = sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 2;
-        if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atBottom)) {
-          return;
-        }
+      if (!isHorizontalMode()) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) {
+        window.scrollBy({ top: e.deltaX, behavior: 'auto' });
       }
-
-      if (Math.abs(dominant) < 10) return;
-      e.preventDefault();
-
-      const now = performance.now();
-      if (now < wheelLockUntil) return;
-      wheelLockUntil = now + 500;
-      turnBy(dominant > 0 ? 1 : -1);
-    },
-    { passive: false }
-  );
-
-  // Desktop mouse drag-to-spin on the carousel stage
-  let mouseDown = false;
-  let mouseStartX = 0;
-  let mouseStartTurn = 0;
-
-  stage.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    if (e.target.closest('button, a, input, select, textarea, label, [role="tab"]')) return;
-    mouseDown = true;
-    mouseStartX = e.clientX;
-    mouseStartTurn = currentTurn;
-  });
-
-  window.addEventListener('pointermove', (e) => {
-    if (!mouseDown) return;
-    const dx = e.clientX - mouseStartX;
-    if (!isDragging && Math.abs(dx) > 8) {
-      isDragging = true;
-      stage.classList.add('is-dragging');
-    }
-    if (isDragging) {
-      currentTurn = mouseStartTurn - dx / Math.max(360, window.innerWidth * 0.55);
-      startLoop();
-    }
-  });
-
-  function finishMouseDrag(endX) {
-    if (!mouseDown) return;
-    mouseDown = false;
-    if (!isDragging) return;
-    isDragging = false;
-    stage.classList.remove('is-dragging');
-    const dx = endX - mouseStartX;
-    const threshold = 70;
-    if (dx < -threshold) {
-      targetTurn = Math.round(mouseStartTurn) + 1;
-    } else if (dx > threshold) {
-      targetTurn = Math.round(mouseStartTurn) - 1;
-    } else {
-      targetTurn = Math.round(mouseStartTurn);
-    }
-    updateChrome(modSlide(targetTurn));
-    startLoop();
-  }
-
-  window.addEventListener('pointerup', (e) => finishMouseDrag(e.clientX));
-  window.addEventListener('pointercancel', (e) => finishMouseDrag(e.clientX));
-
-  // Touch horizontal swipe -> live Coverflow drag & magnetic snap
-  let touchStartX = 0;
-  let touchStartY = 0;
-  let touchAxis = null;
-  let dragStartTurn = 0;
-
-  stage.addEventListener(
-    'touchstart',
-    (e) => {
-      if (e.touches.length !== 1) return;
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-      touchAxis = null;
-      dragStartTurn = currentTurn;
     },
     { passive: true }
   );
 
-  stage.addEventListener(
-    'touchmove',
-    (e) => {
-      if (e.touches.length !== 1) return;
-      const dx = e.touches[0].clientX - touchStartX;
-      const dy = e.touches[0].clientY - touchStartY;
+  window.addEventListener('scroll', scheduleSync, { passive: true });
+  window.addEventListener('resize', scheduleSync, { passive: true });
+  desktopMq.addEventListener('change', scheduleSync);
+  reducedMotionMq.addEventListener('change', scheduleSync);
 
-      if (!touchAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-        touchAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
-      }
-
-      if (touchAxis === 'x') {
-        e.preventDefault();
-        isDragging = true;
-        currentTurn = dragStartTurn - dx / Math.max(260, window.innerWidth * 0.82);
-        startLoop();
-      }
-    },
-    { passive: false }
-  );
-
-  function finishTouchDrag(endX) {
-    if (!isDragging) return;
-    isDragging = false;
-    const dx = endX - touchStartX;
-    const threshold = Math.min(68, window.innerWidth * 0.16);
-    if (dx < -threshold) {
-      targetTurn = Math.round(dragStartTurn) + 1;
-    } else if (dx > threshold) {
-      targetTurn = Math.round(dragStartTurn) - 1;
-    } else {
-      targetTurn = Math.round(dragStartTurn);
-    }
-    updateChrome(modSlide(targetTurn));
-    startLoop();
-  }
-
-  stage.addEventListener(
-    'touchend',
-    (e) => {
-      const endX = e.changedTouches?.[0]?.clientX ?? touchStartX;
-      finishTouchDrag(endX);
-      touchAxis = null;
-    },
-    { passive: true }
-  );
-
-  stage.addEventListener(
-    'touchcancel',
-    () => {
-      finishTouchDrag(touchStartX);
-      touchAxis = null;
-    },
-    { passive: true }
-  );
-
-  window.addEventListener('resize', () => renderCoverflow(), { passive: true });
-  reducedMotionMq.addEventListener('change', () => renderCoverflow());
-
-  // Direct hash cold-start (#live-demo, #scoring, #timeline, #request-sample)
+  // Support direct hash cold-start (#live-demo, #scoring, #timeline, #request-sample)
   if (window.location.hash) {
-    const id = window.location.hash.slice(1);
-    const idx = slides.findIndex((s) => s.id === id || (id === 'governance' && s.id === 'timeline'));
+    const targetId = window.location.hash.slice(1);
+    const idx = panels.findIndex((p) => p.id === targetId || (targetId === 'governance' && p.id === 'timeline'));
     if (idx > 0) {
-      currentTurn = idx;
-      targetTurn = idx;
+      window.setTimeout(() => jumpToSector(idx), 60);
     }
   }
 
-  updateChrome(modSlide(targetTurn));
-  renderCoverflow();
+  syncTelemetry();
 }
 
 function renderCityDemo(demoData, activeSlug) {
@@ -599,24 +373,13 @@ function initSampleRequestForm() {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const cityEl = document.getElementById('req-city');
-    const categoryEl = document.getElementById('req-category');
-    const emailEl = document.getElementById('req-email');
-    const city = cityEl?.value?.trim() || '';
-    const category = categoryEl?.value?.trim() || '';
-    const email = emailEl?.value?.trim() || '';
+    const city = document.getElementById('req-city')?.value?.trim() || '';
+    const category = document.getElementById('req-category')?.value?.trim() || '';
+    const email = document.getElementById('req-email')?.value?.trim() || '';
 
-    if (!category) {
+    if (!category || !email || !email.includes('@')) {
       statusEl.classList.add('is-error');
-      statusEl.textContent = 'Enter what you supply to hospitality venues.';
-      categoryEl?.focus();
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      statusEl.classList.add('is-error');
-      statusEl.textContent = 'Enter a valid work email address.';
-      emailEl?.focus();
+      statusEl.textContent = 'Enter your supplier category and work email.';
       return;
     }
 
@@ -634,6 +397,6 @@ function initSampleRequestForm() {
   });
 }
 
-initCoverflowCarousel();
+initRadarSweep();
 initWeeklyDemo();
 initSampleRequestForm();

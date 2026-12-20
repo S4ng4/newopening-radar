@@ -4,2313 +4,375 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <meta name="theme-color" content="#0A110C" />
+  <meta name="theme-color" content="#0B1220" />
   <title>New Opening Radar — See what’s opening. Before everyone else.</title>
   <meta name="description" content="Public US hospitality license filings across 9 metros. 3 newest filings per city, refreshed every 7 days." />
   <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="./assets/brand/app-icon-dark.svg" />
+  <meta property="og:title" content="New Opening Radar — Signal Intelligence" />
+  <meta property="og:description" content="See what’s opening. Before everyone else." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./assets/brand/og-card.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="New Opening Radar — Signal Intelligence" />
+  <meta name="twitter:description" content="See what’s opening. Before everyone else." />
+  <meta name="twitter:image" content="./assets/brand/og-card.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <style>
-    /* =========================================================================
-       NEW OPENING RADAR — FUTURISMO ITALIANO + RADAR MILITARE
-       Strict 3-color palette ONLY:
-         Radar Black : #0A110C  (10, 17, 12)
-         Phosphor    : #6DFF8E  (109, 255, 142)
-         Ash Gray    : #B8BFBA  (184, 191, 186)
-         Secondary   : rgba(184, 191, 186, 0.72)
-       ========================================================================= */
-    :root {
-      color-scheme: dark;
-      --black: #0A110C;
-      --phosphor: #6DFF8E;
-      --ash: #B8BFBA;
-
-      --ash-72: rgba(184, 191, 186, 0.72);
-      --ash-40: rgba(184, 191, 186, 0.40);
-      --ash-20: rgba(184, 191, 186, 0.20);
-      --ash-10: rgba(184, 191, 186, 0.10);
-
-      --phosphor-28: rgba(109, 255, 142, 0.28);
-      --phosphor-20: rgba(109, 255, 142, 0.20);
-      --phosphor-12: rgba(109, 255, 142, 0.12);
-
-      --black-88: rgba(10, 17, 12, 0.88);
-      --black-74: rgba(10, 17, 12, 0.74);
-
-      --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
-      --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-      --header-h: 60px;
-      --marquee-h: 34px;
-      --dock-h: 60px;
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-      border-radius: 0 !important;
-    }
-
-    html, body {
-      margin: 0;
-      width: 100%;
-      max-width: 100%;
-      height: 100dvh;
-      overflow: clip;
-      background-color: var(--black);
-      color: var(--ash);
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      line-height: 1.48;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      background-image:
-        repeating-linear-gradient(
-          -30deg,
-          rgba(184, 191, 186, 0.045) 0 4px,
-          transparent 4px 18px
-        ),
-        linear-gradient(rgba(184, 191, 186, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(184, 191, 186, 0.04) 1px, transparent 1px);
-      background-size: auto, 56px 56px, 56px 56px;
-    }
-
-    a { color: inherit; text-decoration: none; }
-    button, input, select { font: inherit; color: inherit; }
-    img { display: block; max-width: 100%; height: auto; }
-
-    :focus-visible {
-      outline: 3px solid var(--phosphor);
-      outline-offset: 2px;
-    }
-
-    /* ---------------- Keyframes (Respecting Pause + Reduced Motion) ---------------- */
-    @keyframes marquee-scroll {
-      from { transform: translate3d(0, 0, 0); }
-      to { transform: translate3d(-50%, 0, 0); }
-    }
-
-    @keyframes radar-sweep-spin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    @keyframes blip-blink {
-      0%, 100% { opacity: 1; transform: rotate(45deg) scale(1); }
-      50% { opacity: 0.25; transform: rotate(45deg) scale(1.25); }
-    }
-
-    /* ---------------- Fixed Tactical Header ---------------- */
-    .site-header {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 70;
-      height: var(--header-h);
-      background: var(--black);
-      border-bottom: 4px solid var(--ash);
-    }
-
-    .header-inner {
-      width: min(1280px, calc(100% - 32px));
-      height: 100%;
-      margin-inline: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      min-block-size: 44px;
-      flex-shrink: 0;
-    }
-
-    .brand-mark {
-      width: 36px;
-      height: 36px;
-      border: 2px solid var(--phosphor);
-      background: var(--black);
-      box-shadow: 3px 3px 0 var(--ash);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .brand-name {
-      font-family: var(--font-display);
-      font-size: 1.25rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      line-height: 1;
-      color: var(--ash);
-      white-space: nowrap;
-    }
-
-    .brand-name em {
-      font-style: normal;
-      display: inline-block;
-      background: var(--phosphor);
-      color: var(--black);
-      padding: 1px 6px;
-      margin-left: 3px;
-      transform: skewX(-10deg);
-    }
-
-    .sector-nav {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .sector-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      min-block-size: 40px;
-      padding: 4px 10px;
-      border: 2px solid transparent;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--ash-72);
-      transition: transform 140ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-    }
-
-    .sector-link span { color: var(--phosphor); }
-
-    .sector-link:hover {
-      color: var(--ash);
-      border-color: var(--ash);
-    }
-
-    .sector-link.is-active {
-      background: var(--phosphor);
-      color: var(--black);
-      border-color: var(--ash);
-      box-shadow: 3px 3px 0 var(--ash);
-      transform: skewX(-10deg);
-    }
-
-    .sector-link.is-active span { color: var(--black); }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .motion-toggle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-block-size: 38px;
-      padding: 4px 9px;
-      border: 2px solid var(--ash);
-      background: var(--black);
-      color: var(--ash);
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      cursor: pointer;
-      box-shadow: 3px 3px 0 var(--ash);
-      transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, color 140ms ease;
-    }
-
-    .motion-toggle:hover {
-      transform: translate(-1px, -1px);
-      box-shadow: 4px 4px 0 var(--phosphor);
-      border-color: var(--phosphor);
-      color: var(--phosphor);
-    }
-
-    .azimuth-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 9px;
-      border: 2px solid var(--ash);
-      background: var(--black);
-      box-shadow: 3px 3px 0 var(--phosphor);
-    }
-
-    .diamond-dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      background: var(--phosphor);
-      transform: rotate(45deg);
-      flex-shrink: 0;
-    }
-
-    .diamond-dot.is-dark { background: var(--black); }
-    .diamond-dot.is-ash { background: var(--ash); }
-
-    .azimuth-deg {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: var(--phosphor);
-      font-variant-numeric: tabular-nums;
-      min-width: 3.3ch;
-    }
-
-    /* ---------------- Signature #2: Diagonal Futurist Marquee Banner ---------------- */
-    .futurist-marquee-wrap {
-      position: fixed;
-      top: calc(var(--header-h) + 2px);
-      left: -3vw;
-      right: -3vw;
-      z-index: 52;
-      height: var(--marquee-h);
-      background: var(--ash);
-      color: var(--black);
-      border-top: 3px solid var(--phosphor);
-      border-bottom: 3px solid var(--phosphor);
-      transform: rotate(-2.2deg);
-      overflow: clip;
-      display: flex;
-      align-items: center;
-      pointer-events: none;
-      box-shadow: 0 5px 0 var(--black);
-    }
-
-    .marquee-track {
-      display: flex;
-      align-items: center;
-      width: max-content;
-      will-change: transform;
-      animation: marquee-scroll 26s linear infinite;
-    }
-
-    .marquee-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 20px;
-      padding-right: 20px;
-      font-family: var(--font-display);
-      font-size: 1.08rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      line-height: 1;
-    }
-
-    .marquee-sep {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      background: var(--black);
-      transform: rotate(45deg);
-    }
-
-    /* ---------------- Futurist Buttons (skewX -10deg, Anton, Rigid Shadow) ---------------- */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-block-size: 44px;
-      padding: 8px 18px;
-      border: 2px solid var(--ash);
-      background: var(--black);
-      color: var(--ash);
-      font-family: var(--font-display);
-      font-size: 1.04rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      line-height: 1;
-      cursor: pointer;
-      white-space: nowrap;
-      transform: skewX(-10deg);
-      box-shadow: 4px 4px 0 var(--ash);
-      transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-    }
-
-    .btn:hover {
-      transform: translate(-2px, -2px) skewX(-10deg);
-      box-shadow: 6px 6px 0 var(--phosphor);
-      border-color: var(--phosphor);
-    }
-
-    .btn-primary {
-      background: var(--phosphor);
-      color: var(--black);
-      border-color: var(--black);
-      box-shadow: 4px 4px 0 var(--ash);
-    }
-
-    .btn-primary:hover {
-      background: var(--phosphor);
-      color: var(--black);
-      border-color: var(--ash);
-      box-shadow: 6px 6px 0 var(--ash);
-    }
-
-    .btn-dark {
-      background: var(--black);
-      color: var(--phosphor);
-      border-color: var(--black);
-      box-shadow: 4px 4px 0 var(--black);
-    }
-
-    .btn-dark:hover {
-      background: var(--black);
-      color: var(--ash);
-      border-color: var(--ash);
-      box-shadow: 6px 6px 0 var(--black);
-    }
-
-    .btn-nav {
-      min-block-size: 38px;
-      padding: 6px 14px;
-      font-size: 0.92rem;
-    }
-
-    .btn-compact {
-      min-block-size: 42px;
-      padding: 7px 14px;
-      font-size: 0.95rem;
-    }
-
-    .btn-full { width: 100%; }
-
-    /* ---------------- Typography: Anton + Space Mono ---------------- */
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--phosphor);
-    }
-
-    .eyebrow::before {
-      content: "";
-      width: 28px;
-      height: 4px;
-      background: var(--phosphor);
-      flex-shrink: 0;
-    }
-
-    .eyebrow.is-on-phosphor {
-      color: var(--black);
-    }
-
-    .eyebrow.is-on-phosphor::before {
-      background: var(--black);
-    }
-
-    h1 {
-      margin: 12px 0 14px;
-      font-family: var(--font-display);
-      font-size: clamp(2.85rem, 5.4vw, 5.4rem);
-      font-weight: 400;
-      line-height: 0.95;
-      letter-spacing: 0.015em;
-      text-transform: uppercase;
-      color: var(--ash);
-      transform: rotate(-3deg);
-      transform-origin: left center;
-    }
-
-    h2 {
-      margin: 8px 0 8px;
-      font-family: var(--font-display);
-      font-size: clamp(1.9rem, 3.2vw, 2.95rem);
-      font-weight: 400;
-      line-height: 0.95;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      color: var(--ash);
-      transform: rotate(-1.5deg);
-      transform-origin: left center;
-    }
-
-    h3 {
-      font-family: var(--font-display);
-      font-weight: 400;
-      line-height: 0.98;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-    }
-
-    .accent-block {
-      display: inline-block;
-      background: var(--phosphor);
-      color: var(--black);
-      padding: 0.02em 0.18em;
-      transform: skewX(-10deg);
-    }
-
-    .accent-block-dark {
-      display: inline-block;
-      background: var(--black);
-      color: var(--phosphor);
-      padding: 0.02em 0.18em;
-      transform: skewX(-10deg);
-    }
-
-    .sector-hook {
-      margin: 8px 0 0;
-      max-width: 56ch;
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      line-height: 1.5;
-      color: var(--ash-72);
-    }
-
-    .mono-meta {
-      font-family: var(--font-mono);
-      font-size: 0.69rem;
-      color: var(--ash-72);
-    }
-
-    /* ---------------- 3D Coverflow Curved Carousel Stage ---------------- */
-    .carousel-stage {
-      position: fixed;
-      top: calc(var(--header-h) + var(--marquee-h) + 8px);
-      left: 0;
-      right: 0;
-      bottom: var(--dock-h);
-      z-index: 10;
-      overflow: clip;
-      touch-action: pan-y;
-      cursor: grab;
-      user-select: none;
-    }
-
-    .carousel-stage.is-dragging { cursor: grabbing; }
-
-    /* Signature #1: Linee-forza radial phosphor rays masked radially */
-    .linee-forza {
-      position: absolute;
-      inset: -15%;
-      pointer-events: none;
-      z-index: 0;
-      background: repeating-conic-gradient(
-        from -12deg at 50% 50%,
-        var(--phosphor-20) 0deg 5deg,
-        transparent 5deg 18deg
-      );
-      -webkit-mask-image: radial-gradient(circle at 50% 50%, var(--black) 0%, rgba(10, 17, 12, 0.72) 44%, transparent 72%);
-      mask-image: radial-gradient(circle at 50% 50%, var(--black) 0%, rgba(10, 17, 12, 0.72) 44%, transparent 72%);
-    }
-
-    /* Desktop Side Edge Arrows */
-    .edge-turn-btn {
-      position: absolute;
-      top: 50%;
-      z-index: 45;
-      transform: translateY(-50%) skewX(-10deg);
-      width: 44px;
-      height: 68px;
-      border: 3px solid var(--ash);
-      background: var(--black);
-      color: var(--phosphor);
-      font-family: var(--font-display);
-      font-size: 2rem;
-      line-height: 1;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      box-shadow: 5px 5px 0 var(--ash);
-      transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, color 140ms ease;
-    }
-
-    .edge-prev { left: 16px; }
-    .edge-next { right: 16px; }
-
-    .edge-turn-btn:hover {
-      background: var(--phosphor);
-      color: var(--black);
-      border-color: var(--black);
-      box-shadow: 7px 7px 0 var(--ash);
-      transform: translateY(-52%) skewX(-10deg);
-    }
-
-    /* 3D Coverflow Drum & Slides */
-    .carousel-drum {
-      position: relative;
-      z-index: 5;
-      width: 100%;
-      height: 100%;
-    }
-
-    .carousel-slide {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 14px 0;
-      backface-visibility: hidden;
-      transform-origin: 50% 50%;
-      will-change: transform, opacity;
-      pointer-events: none;
-    }
-
-    .slide-frame {
-      position: relative;
-      width: min(940px, 75vw);
-      max-height: 100%;
-      display: flex;
-    }
-
-    .face-sheet {
-      position: relative;
-      width: 100%;
-      max-height: 100%;
-      overflow-y: auto;
-      overscroll-behavior-y: contain;
-      scroll-padding-block: 16px;
-      padding: 22px 26px;
-      background: var(--black);
-      border: 3px solid var(--ash);
-      box-shadow: 7px 7px 0 var(--ash);
-      scrollbar-width: thin;
-      scrollbar-color: var(--phosphor) var(--black);
-    }
-
-    .carousel-slide.is-active .face-sheet {
-      pointer-events: auto;
-      user-select: text;
-    }
-
-    .carousel-slide.is-hero-slide.is-active .face-sheet {
-      border-color: var(--ash);
-      box-shadow: 12px 12px 0 var(--phosphor);
-    }
-
-    /* Clickable Frosted-Dark Peeking Side Slide Overlay */
-    .peek-trigger {
-      display: none;
-      position: absolute;
-      inset: 0;
-      z-index: 30;
-      border: 3px solid var(--ash);
-      background: rgba(10, 17, 12, 0.72);
-      backdrop-filter: blur(2px);
-      cursor: pointer;
-      padding: 20px;
-      align-items: flex-start;
-      justify-content: center;
-      pointer-events: auto;
-      transition: background-color 160ms ease, border-color 160ms ease;
-    }
-
-    .carousel-slide.is-peek .peek-trigger { display: flex; }
-    .carousel-slide.is-peek-prev .peek-trigger { justify-content: flex-end; padding-right: 40%; }
-    .carousel-slide.is-peek-next .peek-trigger { justify-content: flex-start; padding-left: 40%; }
-
-    .carousel-slide.is-peek .peek-trigger:hover {
-      background: rgba(10, 17, 12, 0.45);
-      border-color: var(--phosphor);
-    }
-
-    .peek-label {
-      padding: 5px 12px;
-      background: var(--phosphor);
-      color: var(--black);
-      border: 2px solid var(--black);
-      box-shadow: 4px 4px 0 var(--ash);
-      font-family: var(--font-display);
-      font-size: 0.92rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      transform: skewX(-10deg);
-      white-space: nowrap;
-      transition: transform 140ms ease, box-shadow 140ms ease;
-    }
-
-    .carousel-slide.is-peek .peek-trigger:hover .peek-label {
-      transform: translate(-2px, -2px) skewX(-10deg);
-      box-shadow: 6px 6px 0 var(--ash);
-    }
-
-    .face-inner {
-      position: relative;
-      width: 100%;
-      min-width: 0;
-    }
-
-    /* Section 4px Rigid Divider */
-    .section-rule {
-      height: 4px;
-      width: 100%;
-      background: var(--ash);
-      margin: 12px 0;
-    }
-
-    /* Diagonal Stripe Texture Utility (Signature #6) */
-    .stripe-texture {
-      background-image: repeating-linear-gradient(
-        -30deg,
-        rgba(184, 191, 186, 0.12) 0 5px,
-        transparent 5px 14px
-      );
-    }
-
-    /* ---------------- SLIDE 01 — HERO (Asymmetric + Boccioni SVG + Radar) ---------------- */
-    .hero-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-      gap: 24px;
-      align-items: center;
-    }
-
-    .hero-copy {
-      position: relative;
-      z-index: 2;
-      min-width: 0;
-    }
-
-    .key-pills {
-      list-style: none;
-      margin: 14px 0 18px;
-      padding: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .key-pills li {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      background: var(--black);
-      border: 2px solid var(--ash);
-      box-shadow: 4px 4px 0 var(--ash);
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: var(--ash);
-    }
-
-    .key-pills li:nth-child(odd) { transform: rotate(-1deg); }
-    .key-pills li:nth-child(even) { transform: rotate(1deg); }
-
-    .key-pills strong {
-      color: var(--phosphor);
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .turn-hint {
-      margin-top: 14px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ash-72);
-    }
-
-    .hero-visual-stack {
-      position: relative;
-      min-width: 0;
-    }
-
-    /* Signature #4: Boccioni/Balla SVG abstract wedges */
-    .boccioni-svg {
-      position: absolute;
-      top: -56px;
-      right: -6px;
-      width: 100px;
-      height: 100px;
-      z-index: 5;
-      pointer-events: none;
-      filter: drop-shadow(5px 5px 0 var(--black));
-    }
-
-    /* Visual Frame: Phosphor Military Scope Treatment + 12px Phosphor Shadow */
-    .visual-frame {
-      position: relative;
-      overflow: hidden;
-      border: 3px solid var(--ash);
-      background: var(--black);
-      box-shadow: 12px 12px 0 var(--phosphor);
-      aspect-ratio: 16 / 10;
-      transform: rotate(1deg);
-    }
-
-    .visual-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      filter: grayscale(1) contrast(1.26) brightness(0.72);
-    }
-
-    .visual-tint {
-      position: absolute;
-      inset: 0;
-      background:
-        repeating-linear-gradient(
-          -30deg,
-          rgba(10, 17, 12, 0.22) 0 2px,
-          transparent 2px 8px
-        ),
-        linear-gradient(180deg, rgba(10, 17, 12, 0.55) 0%, rgba(109, 255, 142, 0.22) 52%, rgba(10, 17, 12, 0.85) 100%);
-      mix-blend-mode: screen;
-      pointer-events: none;
-    }
-
-    /* Signature #3: Military Radar Scope Overlay (Concentric SVG Rings + Rotating Sweep + Blinking Diamond Blips) */
-    .radar-scope-overlay {
-      position: absolute;
-      top: 52%;
-      left: 50%;
-      width: 180px;
-      height: 180px;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    .radar-scope-rings {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    .radar-scope-sweep {
-      position: absolute;
-      inset: 6px;
-      background: conic-gradient(from 0deg, rgba(109, 255, 142, 0.55) 0deg, rgba(109, 255, 142, 0.08) 46deg, transparent 68deg);
-      -webkit-mask-image: radial-gradient(circle, var(--black) 0 68%, transparent 70%);
-      mask-image: radial-gradient(circle, var(--black) 0 68%, transparent 70%);
-      animation: radar-sweep-spin 6.5s linear infinite;
-    }
-
-    .radar-blip {
-      position: absolute;
-      width: 9px;
-      height: 9px;
-      background: var(--phosphor);
-      border: 1px solid var(--black);
-      transform: rotate(45deg);
-      animation: blip-blink 2.2s ease-in-out infinite;
-    }
-
-    .radar-blip.b1 { top: 28%; left: 62%; animation-delay: 0s; }
-    .radar-blip.b2 { top: 64%; left: 34%; animation-delay: 0.7s; }
-    .radar-blip.b3 { top: 48%; left: 74%; animation-delay: 1.4s; }
-
-    .visual-hud-top,
-    .visual-hud-bottom {
-      position: absolute;
-      left: 10px;
-      right: 10px;
-      z-index: 4;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      pointer-events: none;
-    }
-
-    .visual-hud-top { top: 10px; }
-    .hero-visual-stack .visual-hud-top { justify-content: flex-start; gap: 6px; padding-right: 76px; }
-
-    .visual-hud-bottom {
-      bottom: 8px;
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: var(--ash);
-      background: var(--black-88);
-      padding: 3px 7px;
-      border: 2px solid var(--ash);
-    }
-
-    .hud-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 8px;
-      background: var(--black);
-      border: 2px solid var(--ash);
-      font-family: var(--font-mono);
-      font-size: 0.63rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--ash);
-    }
-
-    .hud-tag.is-phosphor {
-      background: var(--phosphor);
-      color: var(--black);
-      border-color: var(--black);
-    }
-
-    /* ---------------- SLIDE 02 — LIVE 3-CARD DEMO ---------------- */
-    .demo-layout {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .panel-head-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .cadence-cluster {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 10px;
-    }
-
-    .city-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .city-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      min-block-size: 44px;
-      padding: 5px 11px;
-      border: 2px solid var(--ash);
-      background: var(--black);
-      color: var(--ash);
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      cursor: pointer;
-      white-space: nowrap;
-      box-shadow: 3px 3px 0 var(--ash);
-      transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, color 140ms ease;
-    }
-
-    .city-tab:hover {
-      transform: translate(-1px, -1px);
-      border-color: var(--phosphor);
-      box-shadow: 4px 4px 0 var(--phosphor);
-    }
-
-    .city-tab[aria-selected="true"] {
-      background: var(--phosphor);
-      border-color: var(--black);
-      color: var(--black);
-      box-shadow: 4px 4px 0 var(--ash);
-      transform: skewX(-10deg);
-    }
-
-    .city-tab-state { opacity: 0.75; }
-
-    .demo-subbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      border-bottom: 4px solid var(--ash);
-      padding-bottom: 6px;
-    }
-
-    .demo-subbar strong {
-      font-family: var(--font-display);
-      font-size: 1.08rem;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--phosphor);
-    }
-
-    .demo-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      padding: 4px 2px;
-    }
-
-    /* Alternating -1deg / +1deg Futurist Cards with rigid hover snap */
-    .futurist-card {
-      position: relative;
-      min-width: 0;
-      padding: 13px;
-      background: var(--black);
-      border: 3px solid var(--ash);
-      box-shadow: 7px 7px 0 var(--ash);
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
-    }
-
-    .futurist-card:nth-child(odd) { transform: rotate(-1deg); }
-    .futurist-card:nth-child(even) { transform: rotate(1deg); }
-
-    .futurist-card:hover {
-      transform: translate(-3px, -3px) rotate(0deg);
-      border-color: var(--phosphor);
-      box-shadow: 7px 7px 0 var(--phosphor);
-    }
-
-    .demo-card-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 5px;
-    }
-
-    .demo-score {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 7px;
-      border: 2px solid var(--ash);
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .demo-score.tier-hot {
-      background: var(--phosphor);
-      color: var(--black);
-      border-color: var(--black);
-    }
-
-    .demo-score.tier-warm {
-      background: var(--black);
-      color: var(--phosphor);
-      border-color: var(--phosphor);
-    }
-
-    .demo-score.tier-monitor {
-      background: var(--black);
-      color: var(--ash);
-      border-color: var(--ash);
-    }
-
-    .demo-date {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      color: var(--ash-72);
-      text-transform: uppercase;
-    }
-
-    .demo-venue {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: 1.08rem;
-      line-height: 1.04;
-      letter-spacing: 0.02em;
-      color: var(--ash);
-      overflow-wrap: anywhere;
-    }
-
-    .demo-address {
-      margin: 3px 0 0;
-      font-size: 0.72rem;
-      color: var(--ash-72);
-      overflow-wrap: anywhere;
-    }
-
-    .demo-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .signal-chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 6px;
-      border: 1.5px solid var(--ash);
-      background: var(--black);
-      color: var(--ash);
-      font-family: var(--font-mono);
-      font-size: 0.6rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      max-width: 100%;
-      overflow-wrap: anywhere;
-    }
-
-    .signal-chip.is-status {
-      border-color: var(--phosphor);
-      color: var(--phosphor);
-    }
-
-    .signal-chip.is-exact {
-      background: var(--ash);
-      color: var(--black);
-      border-color: var(--ash);
-    }
-
-    .demo-maps-link {
-      margin-top: auto;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-block-size: 44px;
-      padding: 6px 10px;
-      border: 2px solid var(--phosphor);
-      background: var(--black);
-      color: var(--phosphor);
-      font-family: var(--font-display);
-      font-size: 0.9rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      box-shadow: 3px 3px 0 var(--phosphor);
-      transition: transform 140ms ease, background-color 140ms ease, color 140ms ease;
-    }
-
-    .demo-maps-link:hover {
-      background: var(--phosphor);
-      color: var(--black);
-      transform: translate(-2px, -2px);
-    }
-
-    .demo-cta-bar {
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px 14px;
-      padding: 10px 14px;
-      background: var(--phosphor);
-      color: var(--black);
-      border: 3px solid var(--ash);
-      box-shadow: 6px 6px 0 var(--ash);
-    }
-
-    .demo-cta-bar::before {
-      content: "";
-      position: absolute;
-      top: -10px;
-      bottom: -10px;
-      right: 18%;
-      width: 96px;
-      background: var(--ash);
-      transform: skewX(-18deg);
-      pointer-events: none;
-    }
-
-    .demo-cta-copy {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .demo-cta-copy strong {
-      font-family: var(--font-display);
-      font-size: 0.96rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--black);
-    }
-
-    .demo-cta-copy span {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      font-weight: 700;
-      color: var(--black);
-    }
-
-    .demo-cta-bar .btn { position: relative; z-index: 1; }
-
-    /* ---------------- SLIDE 03 — HEATMAP & SCORING ---------------- */
-    .scoring-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.98fr);
-      gap: 24px;
-      align-items: center;
-    }
-
-    .heatmap-frame {
-      aspect-ratio: 16 / 9;
-      transform: rotate(-1deg);
-      box-shadow: 9px 9px 0 var(--ash);
-    }
-
-    .scoring-col {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .factor-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .factor-row {
-      padding: 10px 13px;
-    }
-
-    .factor-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .factor-name {
-      font-family: var(--font-display);
-      font-size: 1.02rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--ash);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .factor-name strong {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--phosphor);
-    }
-
-    .factor-pts {
-      font-family: var(--font-display);
-      font-size: 1rem;
-      color: var(--black);
-      background: var(--phosphor);
-      padding: 1px 7px;
-      transform: skewX(-10deg);
-    }
-
-    .factor-bar {
-      height: 8px;
-      border: 2px solid var(--ash);
-      background: var(--black);
-      overflow: hidden;
-    }
-
-    .factor-bar span {
-      display: block;
-      height: 100%;
-      background: repeating-linear-gradient(
-        -30deg,
-        var(--phosphor) 0 8px,
-        rgba(109, 255, 142, 0.55) 8px 12px
-      );
-    }
-
-    .factor-key {
-      font-family: var(--font-mono);
-      font-size: 0.67rem;
-      color: var(--ash-72);
-    }
-
-    /* ---------------- SLIDE 04 — STAGES, GOVERNANCE & PAROLE IN LIBERTÀ ---------------- */
-    .stages-layout {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* Signature #5: Parole in libertà (Marinetti typographic collage backdrop) */
-    .parole-in-liberta {
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      pointer-events: none;
-      opacity: 0.12;
-      user-select: none;
-    }
-
-    .parole-in-liberta span {
-      position: absolute;
-      font-family: var(--font-display);
-      text-transform: uppercase;
-      line-height: 0.9;
-      white-space: nowrap;
-    }
-
-    .parole-in-liberta .p1 { top: 4%; right: 2%; font-size: 4.4rem; color: var(--phosphor); transform: rotate(-11deg); }
-    .parole-in-liberta .p2 { top: 44%; left: -1%; font-size: 3.1rem; color: var(--ash); transform: rotate(7deg); }
-    .parole-in-liberta .p3 { bottom: 6%; right: 14%; font-size: 3.8rem; color: var(--phosphor); transform: rotate(-6deg); }
-    .parole-in-liberta .p4 { top: 24%; left: 38%; font-family: var(--font-mono); font-weight: 700; font-size: 1.4rem; color: var(--ash); transform: rotate(-18deg); letter-spacing: 0.28em; }
-
-    .stages-layout > :not(.parole-in-liberta) {
-      position: relative;
-      z-index: 2;
-    }
-
-    .stage-rail {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .stage-node-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .stage-num {
-      font-family: var(--font-display);
-      font-size: 1.35rem;
-      color: var(--phosphor);
-      line-height: 1;
-    }
-
-    .stage-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 2px 8px;
-      border: 2px solid var(--ash);
-      font-family: var(--font-mono);
-      font-size: 0.64rem;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    .stage-pill.is-phosphor {
-      background: var(--phosphor);
-      color: var(--black);
-      border-color: var(--black);
-    }
-
-    .stage-node h3 {
-      margin: 2px 0 0;
-      font-size: 1.18rem;
-      color: var(--ash);
-    }
-
-    .stage-key {
-      font-size: 0.74rem;
-      line-height: 1.44;
-      color: var(--ash-72);
-    }
-
-    .gov-strip {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      padding: 12px;
-      border: 3px solid var(--phosphor);
-      background-color: var(--black);
-      box-shadow: 6px 6px 0 var(--phosphor);
-    }
-
-    .gov-pill-card {
-      padding: 10px 12px;
-      background: var(--black);
-      border: 2px solid var(--ash);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .gov-tag {
-      font-family: var(--font-mono);
-      font-size: 0.6rem;
-      font-weight: 700;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ash-72);
-    }
-
-    .gov-tag.is-phosphor { color: var(--phosphor); }
-
-    .gov-pill-card strong {
-      font-family: var(--font-display);
-      font-size: 0.98rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--ash);
-    }
-
-    .gov-pill-card span:last-child {
-      font-family: var(--font-mono);
-      font-size: 0.66rem;
-      color: var(--ash-72);
-    }
-
-    /* ---------------- SLIDE 05 — CTA BLOCK (Phosphor BG + Ash Diagonal Band) ---------------- */
-    .sample-cta-shell {
-      position: relative;
-      overflow: hidden;
-      padding: 20px;
-      background: var(--phosphor);
-      color: var(--black);
-      border: 3px solid var(--ash);
-      box-shadow: 10px 10px 0 var(--ash);
-    }
-
-    /* Diagonal Ash Gray Band (skewX -18deg) */
-    .sample-cta-shell::before {
-      content: "";
-      position: absolute;
-      top: -20%;
-      bottom: -20%;
-      left: 38%;
-      width: 190px;
-      background: var(--ash);
-      transform: skewX(-18deg);
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .sample-grid {
-      position: relative;
-      z-index: 2;
-      display: grid;
-      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
-      gap: 24px;
-      align-items: center;
-    }
-
-    .sample-left {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .sample-left h2 {
-      color: var(--black);
-    }
-
-    .sample-left .sector-hook {
-      color: var(--black);
-      font-weight: 700;
-    }
-
-    .sample-thumb {
-      position: relative;
-      overflow: hidden;
-      border: 3px solid var(--black);
-      box-shadow: 7px 7px 0 var(--black);
-      aspect-ratio: 16 / 9;
-      transform: rotate(-1deg);
-    }
-
-    .sample-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      filter: grayscale(1) contrast(1.25) brightness(0.76);
-    }
-
-    .sample-thumb-badge {
-      position: absolute;
-      left: 8px;
-      bottom: 8px;
-      z-index: 2;
-      padding: 3px 8px;
-      background: var(--black);
-      border: 2px solid var(--phosphor);
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--phosphor);
-    }
-
-    .sample-right {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .sample-form {
-      padding: 16px;
-      background: var(--black);
-      color: var(--ash);
-      border: 3px solid var(--black);
-      box-shadow: 8px 8px 0 var(--black);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .form-field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-    }
-
-    .form-field label {
-      font-family: var(--font-mono);
-      font-size: 0.66rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      color: var(--phosphor);
-    }
-
-    .form-field input,
-    .form-field select {
-      width: 100%;
-      min-block-size: 44px;
-      padding: 8px 11px;
-      border: 2px solid var(--ash);
-      background: var(--black);
-      color: var(--ash);
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-    }
-
-    .form-field input:focus,
-    .form-field select:focus {
-      border-color: var(--phosphor);
-      outline: none;
-      box-shadow: 4px 4px 0 var(--phosphor);
-    }
-
-    .form-status {
-      margin: 0;
-      min-block-size: 1.15em;
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: var(--phosphor);
-      overflow-wrap: anywhere;
-    }
-
-    .form-status.is-error {
-      background: var(--ash);
-      color: var(--black);
-      padding: 3px 7px;
-    }
-
-    .micro-footer {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 10px;
-      padding: 6px 10px;
-      background: var(--black);
-      border: 2px solid var(--black);
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      color: var(--ash-72);
-    }
-
-    .micro-footer em {
-      font-style: normal;
-      color: var(--phosphor);
-      font-weight: 700;
-    }
-
-    /* ---------------- Fixed Bottom Carousel Dock ---------------- */
-    .cylinder-dock {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 70;
-      height: var(--dock-h);
-      background: var(--black);
-      border-top: 4px solid var(--ash);
-    }
-
-    .dock-inner {
-      width: min(1280px, calc(100% - 28px));
-      height: 100%;
-      margin-inline: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .dock-scale-wrap {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-    }
-
-    .dock-track {
-      width: 100%;
-      height: 4px;
-      background: var(--ash-20);
-      overflow: hidden;
-    }
-
-    .dock-fill {
-      width: 100%;
-      height: 100%;
-      background: var(--phosphor);
-      transform-origin: 0 50%;
-      transform: scaleX(0.2);
-      will-change: transform;
-    }
-
-    .dock-ticks {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-    }
-
-    .hud-tick {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      min-block-size: 40px;
-      padding: 4px 10px;
-      border: 2px solid transparent;
-      background: transparent;
-      color: var(--ash-72);
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-    }
-
-    .hud-tick em { font-style: normal; }
-    .hud-tick:hover { color: var(--phosphor); }
-
-    .hud-tick.is-active {
-      background: var(--phosphor);
-      color: var(--black);
-      border-color: var(--ash);
-    }
-
-    .hud-arrow {
-      width: 44px;
-      height: 44px;
-      border: 2px solid var(--ash);
-      background: var(--black);
-      color: var(--phosphor);
-      font-family: var(--font-display);
-      font-size: 1.25rem;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      box-shadow: 3px 3px 0 var(--ash);
-      transition: transform 140ms ease, background-color 140ms ease, color 140ms ease;
-    }
-
-    .hud-arrow:hover {
-      background: var(--phosphor);
-      color: var(--black);
-      transform: translate(-1px, -1px);
-    }
-
-    .hud-count {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: var(--phosphor);
-      font-variant-numeric: tabular-nums;
-      min-width: 6.2ch;
-      text-align: center;
-      flex-shrink: 0;
-    }
-
-    /* ---------------- Paused State & Reduced Motion ---------------- */
-    body.is-motion-paused .marquee-track,
-    body.is-motion-paused .radar-scope-sweep,
-    body.is-motion-paused .radar-blip {
-      animation-play-state: paused !important;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .marquee-track,
-      .radar-scope-sweep,
-      .radar-blip {
-        animation: none !important;
-      }
-
-      .carousel-slide {
-        transition: opacity 120ms ease;
-      }
-
-      .carousel-slide.is-peek .peek-trigger {
-        display: none;
-      }
-    }
-
-    /* ---------------- Responsive Mobile (< 960px): Remove Heavy Rotations & Overflow Bands ---------------- */
-    @media (max-width: 959px) {
-      :root {
-        --marquee-h: 0px;
-      }
-
-      .sector-nav,
-      .edge-turn-btn,
-      .turn-hint,
-      .futurist-marquee-wrap,
-      .boccioni-svg,
-      .parole-in-liberta,
-      .motion-toggle {
-        display: none;
-      }
-
-      .carousel-stage {
-        top: var(--header-h);
-        cursor: default;
-      }
-
-      .carousel-slide {
-        padding: 10px 0;
-        align-items: stretch;
-      }
-
-      .slide-frame {
-        width: calc(100% - 34px);
-        height: 100%;
-      }
-
-      .face-sheet {
-        height: 100%;
-        padding: 18px 14px 24px;
-        scrollbar-width: none;
-        scroll-padding-block: 18px;
-        box-shadow: 5px 5px 0 var(--ash);
-      }
-
-      .face-sheet::-webkit-scrollbar { display: none; }
-
-      .carousel-slide.is-hero-slide.is-active .face-sheet {
-        box-shadow: 6px 6px 0 var(--phosphor);
-      }
-
-      .peek-label { display: none; }
-
-      /* Flatten strong rotations on mobile for crisp zero-overflow readability */
-      h1, h2,
-      .visual-frame,
-      .heatmap-frame,
-      .sample-thumb,
-      .futurist-card:nth-child(odd),
-      .futurist-card:nth-child(even),
-      .key-pills li:nth-child(odd),
-      .key-pills li:nth-child(even) {
-        transform: none;
-      }
-
-      .visual-frame {
-        box-shadow: 6px 6px 0 var(--phosphor);
-      }
-
-      .sample-cta-shell {
-        padding: 14px;
-        box-shadow: 5px 5px 0 var(--ash);
-      }
-
-      .sample-cta-shell::before,
-      .demo-cta-bar::before {
-        display: none;
-      }
-
-      .hero-grid,
-      .demo-grid,
-      .scoring-grid,
-      .stage-rail,
-      .gov-strip,
-      .sample-grid {
-        grid-template-columns: 1fr;
-        gap: 14px;
-      }
-
-      .radar-scope-overlay {
-        width: 120px;
-        height: 120px;
-      }
-
-      .dock-inner {
-        width: calc(100% - 16px);
-        gap: 4px;
-      }
-
-      .dock-track,
-      .hud-tick em,
-      .hud-count {
-        display: none;
-      }
-
-      .dock-ticks { gap: 2px; }
-
-      .hud-tick {
-        flex: 1 1 0;
-        padding: 0;
-        font-size: 0.72rem;
-        min-width: 44px;
-        min-block-size: 44px;
-      }
-    }
-
-    @media (max-width: 640px) {
-      :root {
-        --header-h: 56px;
-        --dock-h: 58px;
-      }
-
-      .header-inner {
-        width: calc(100% - 18px);
-        gap: 6px;
-      }
-
-      .brand-mark { width: 32px; height: 32px; }
-      .brand-name { font-size: 1.02rem; }
-      .btn-nav { padding: 6px 10px; font-size: 0.82rem; }
-
-      h1 { font-size: 2.35rem; margin: 8px 0 10px; }
-      h2 { font-size: 1.72rem; }
-
-      .hero-actions {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .hero-actions .btn,
-      .demo-cta-bar .btn,
-      .panel-head-row .btn,
-      .sector-cta-row .btn {
-        width: 100%;
-        white-space: normal;
-        transform: none;
-      }
-
-      .btn:hover { transform: translate(-2px, -2px); }
-
-      .city-tab { font-size: 0.7rem; padding: 5px 9px; }
-      .city-tab[aria-selected="true"] { transform: none; }
-      .sample-form { padding: 14px; }
-    }
-
-    @media (max-width: 380px) {
-      .brand-name { font-size: 0.9rem; }
-      .azimuth-chip { display: none; }
-      .btn-nav { padding: 6px 9px; font-size: 0.76rem; }
-      h1 { font-size: 2.1rem; }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./landing.css" />
 </head>
 <body>
-  <!-- Fixed Tactical Header -->
+  <!-- Fixed Minimal Top Telemetry Header -->
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#top" data-face-jump="0" aria-label="New Opening Radar">
+      <a class="brand" href="#top" data-sector-jump="0" aria-label="New Opening Radar">
         <span class="brand-mark" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
-            <path d="M16 4.5A11.5 11.5 0 1 0 26.8 19.9" stroke="#B8BFBA" stroke-width="2.2" stroke-linecap="square" />
-            <path d="M16 8.5A7.5 7.5 0 1 0 23.1 18.5" stroke="#B8BFBA" stroke-width="2" stroke-linecap="square" opacity="0.72" />
-            <path d="M16 16L24 8.5A11 11 0 0 1 26.6 15.8L16 16Z" fill="#6DFF8E" />
-            <rect x="13.5" y="13.5" width="5" height="5" transform="rotate(45 16 16)" fill="#6DFF8E" />
+            <path d="M16 4.5A11.5 11.5 0 1 0 26.8 19.9" stroke="#F4F7FC" stroke-width="2" stroke-linecap="round" opacity="0.92" />
+            <path d="M16 8.3A7.7 7.7 0 1 0 23.2 18.6" stroke="#F4F7FC" stroke-width="1.9" stroke-linecap="round" opacity="0.72" />
+            <path d="M16 12.1A3.9 3.9 0 1 0 19.7 17.3" stroke="#F4F7FC" stroke-width="1.8" stroke-linecap="round" opacity="0.58" />
+            <path d="M16 16L23.5 9.2A10.2 10.2 0 0 1 26.1 15.6L16 16Z" fill="#C7F36B" />
+            <circle cx="16" cy="16" r="2.2" fill="#C7F36B" />
           </svg>
         </span>
         <span class="brand-name">NEW OPENING <em>RADAR</em></span>
       </a>
 
-      <nav class="sector-nav" aria-label="Carousel slides">
-        <a href="#top" data-face-jump="0" class="sector-link is-active"><span>01</span> Signal</a>
-        <a href="#live-demo" data-face-jump="1" class="sector-link"><span>02</span> Demo</a>
-        <a href="#scoring" data-face-jump="2" class="sector-link"><span>03</span> Heatmap</a>
-        <a href="#timeline" data-face-jump="3" class="sector-link"><span>04</span> Stages</a>
-        <a href="#request-sample" data-face-jump="4" class="sector-link"><span>05</span> Sample</a>
+      <nav class="sector-nav" aria-label="Radar sectors">
+        <a href="#top" data-sector-jump="0" class="sector-link is-active"><span>000°</span> Signal</a>
+        <a href="#live-demo" data-sector-jump="1" class="sector-link"><span>072°</span> Demo</a>
+        <a href="#scoring" data-sector-jump="2" class="sector-link"><span>144°</span> Heatmap</a>
+        <a href="#timeline" data-sector-jump="3" class="sector-link"><span>216°</span> Stages</a>
+        <a href="#request-sample" data-sector-jump="4" class="sector-link"><span>288°</span> Sample</a>
       </nav>
 
       <div class="header-right">
-        <button type="button" id="motion-toggle" class="motion-toggle" aria-label="Pause ambient animations">Pause</button>
-        <div class="azimuth-chip" aria-hidden="true">
-          <span class="diamond-dot"></span>
+        <div class="azimuth-chip" aria-live="off" aria-hidden="true">
+          <span class="azimuth-dial">
+            <span id="azimuth-needle" class="azimuth-needle"></span>
+          </span>
           <span id="azimuth-readout" class="azimuth-deg">000°</span>
         </div>
-        <a class="btn btn-primary btn-nav" href="#request-sample" data-face-jump="4">Request sample</a>
+        <a class="btn btn-primary btn-nav" href="#request-sample" data-sector-jump="4">Request sample</a>
       </div>
     </div>
   </header>
 
-  <!-- Signature #2: Diagonal Scrolling Futurist Marquee Banner -->
-  <div class="futurist-marquee-wrap" aria-hidden="true">
-    <div class="marquee-track">
-      <div class="marquee-group">
-        <span>VELOCITÀ</span><i class="marquee-sep"></i>
-        <span>DINAMISMO</span><i class="marquee-sep"></i>
-        <span>SEGNALE</span><i class="marquee-sep"></i>
-        <span>ZANG TUMB TUMB</span><i class="marquee-sep"></i>
-        <span>9 US METROS</span><i class="marquee-sep"></i>
-        <span>PUBLIC FILINGS</span><i class="marquee-sep"></i>
-        <span>7-DAY REFRESH</span><i class="marquee-sep"></i>
-        <span>RADAR MILITARE</span><i class="marquee-sep"></i>
-      </div>
-      <div class="marquee-group">
-        <span>VELOCITÀ</span><i class="marquee-sep"></i>
-        <span>DINAMISMO</span><i class="marquee-sep"></i>
-        <span>SEGNALE</span><i class="marquee-sep"></i>
-        <span>ZANG TUMB TUMB</span><i class="marquee-sep"></i>
-        <span>9 US METROS</span><i class="marquee-sep"></i>
-        <span>PUBLIC FILINGS</span><i class="marquee-sep"></i>
-        <span>7-DAY REFRESH</span><i class="marquee-sep"></i>
-        <span>RADAR MILITARE</span><i class="marquee-sep"></i>
-      </div>
+  <!-- Sweeping Radar Laser Overlay (moves horizontally in sync with vertical scroll) -->
+  <div class="radar-laser-layer" aria-hidden="true">
+    <div id="radar-laser-beam" class="radar-laser-beam">
+      <span class="laser-wake"></span>
+      <span class="laser-line"></span>
+      <span id="laser-tag" class="laser-tag">000°</span>
     </div>
   </div>
 
-  <!-- 3D Coverflow Curved Carousel Stage -->
-  <main id="cylinder-stage" class="carousel-stage" role="region" aria-roledescription="carousel" aria-label="New Opening Radar highlights">
-    <!-- Signature #1: Linee-forza (Radial Phosphor Rays @ 20% masked radially) -->
-    <div class="linee-forza" aria-hidden="true"></div>
+  <!-- Vertical Scroll Runway -> Horizontal Radar Sweep Stage -->
+  <main id="radar-runway" class="radar-runway">
+    <div class="radar-stage">
+      <!-- Subtle Concentric Radar Scope Backdrop -->
+      <div class="radar-backdrop" aria-hidden="true">
+        <div id="radar-backdrop-sweep" class="radar-backdrop-sweep"></div>
+      </div>
 
-    <!-- Desktop Side Edge Carousel Arrows -->
-    <button type="button" id="edge-prev" class="edge-turn-btn edge-prev" aria-label="Previous slide">
-      <span aria-hidden="true">‹</span>
-    </button>
-    <button type="button" id="edge-next" class="edge-turn-btn edge-next" aria-label="Next slide">
-      <span aria-hidden="true">›</span>
-    </button>
+      <!-- Horizontal 5-Sector Panoramic Track -->
+      <div id="radar-track" class="radar-track">
 
-    <!-- 3D Coverflow Drum with 5 Slides -->
-    <div id="cylinder-drum" class="carousel-drum">
+        <!-- SECTOR 01 (000°) — SIGNAL / HERO -->
+        <section class="radar-panel panel-hero" id="top" data-sector="0" data-deg="000" aria-label="Signal overview">
+          <div class="panel-inner hero-grid">
+            <div class="hero-copy">
+              <div class="eyebrow">000° · US Hospitality Signals</div>
+              <h1>See what’s<br />opening.<br /><span class="accent">Before everyone.</span></h1>
 
-      <!-- SLIDE 01 (000°) — SIGNAL / HERO -->
-      <section class="carousel-slide is-hero-slide is-active" id="top" data-face="0" data-deg="000" role="group" aria-roledescription="slide" aria-label="1 of 5: Signal overview">
-        <div class="slide-frame">
-          <button type="button" class="peek-trigger" data-face-jump="0" aria-label="Focus slide 1: Signal overview" tabindex="-1">
-            <span class="peek-label">01 // Signal</span>
-          </button>
-          <div class="face-sheet">
-            <div class="face-inner hero-grid">
-              <div class="hero-copy">
-                <div class="eyebrow">01 / 05 // US Hospitality Signals</div>
-                <h1>See what’s<br />opening.<br /><span class="accent-block">Before everyone.</span></h1>
-                <p class="sector-hook">
-                  Spot new restaurants and bars from public liquor and permit filings 30–120 days before opening night—before they lock in suppliers.
-                </p>
+              <ul class="key-pills" aria-label="Key signals">
+                <li><strong>9</strong> US Metros</li>
+                <li><strong>30–120d</strong> Pre-Opening</li>
+                <li><strong>7-Day</strong> Refresh</li>
+                <li><strong>0–100</strong> Score</li>
+              </ul>
 
-                <ul class="key-pills" aria-label="Key highlights">
-                  <li><i class="diamond-dot" aria-hidden="true"></i><strong>9</strong> US Metros</li>
-                  <li><i class="diamond-dot" aria-hidden="true"></i><strong>30–120d</strong> Early</li>
-                  <li><i class="diamond-dot" aria-hidden="true"></i><strong>7-Day</strong> Refresh</li>
-                  <li><i class="diamond-dot" aria-hidden="true"></i><strong>0–100</strong> Score</li>
-                </ul>
-
-                <div class="hero-actions">
-                  <a class="btn btn-primary" href="#request-sample" data-face-jump="4">Request a sample for your city →</a>
-                  <a class="btn" href="#live-demo" data-face-jump="1">Explore 3 live filings →</a>
-                </div>
-
-                <div class="turn-hint" aria-hidden="true">
-                  <i class="diamond-dot"></i>
-                  <span>Drag, scroll, click side slides, or press ← →</span>
-                </div>
+              <div class="hero-actions">
+                <a class="btn btn-primary" href="#request-sample" data-sector-jump="4">Request a sample for your city <span aria-hidden="true">→</span></a>
+                <a class="btn btn-ghost" href="#live-demo" data-sector-jump="1">Sweep live demo <span aria-hidden="true">→</span></a>
               </div>
 
-              <div class="hero-visual-stack">
-                <!-- Signature #4: Boccioni/Balla Abstract SVG Composition (3 colors only) -->
-                <svg class="boccioni-svg" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-                  <polygon points="0,8 62,56 18,42" fill="#6DFF8E" />
-                  <polygon points="118,0 60,58 106,38" fill="#B8BFBA" />
-                  <polygon points="120,108 62,62 94,116" fill="#6DFF8E" />
-                  <polygon points="8,118 58,64 2,84" fill="#B8BFBA" opacity="0.72" />
-                  <circle cx="60" cy="60" r="24" fill="#0A110C" stroke="#B8BFBA" stroke-width="4" />
-                  <polygon points="60,36 84,60 60,60" fill="#6DFF8E" />
-                  <rect x="54" y="54" width="12" height="12" transform="rotate(45 60 60)" fill="#B8BFBA" stroke="#0A110C" stroke-width="2" />
-                </svg>
+              <div class="sweep-hint" aria-hidden="true">
+                <span class="sweep-hint-dot"></span>
+                <span>Scroll to sweep radar horizontally →</span>
+              </div>
+            </div>
 
-                <div class="visual-frame">
-                  <picture>
-                    <source srcset="./assets/landing/hospitality-buildout.webp" type="image/webp" />
-                    <img
-                      src="./assets/landing/hospitality-buildout.jpg"
-                      alt="Restaurant and cocktail bar buildout prior to opening"
-                      width="1400"
-                      height="787"
-                      fetchpriority="high"
-                      decoding="async"
-                    />
-                  </picture>
-                  <div class="visual-tint" aria-hidden="true"></div>
-
-                  <!-- Signature #3: Military Radar Scope + Rotating Sweep + Blinking Diamond Blips -->
-                  <div class="radar-scope-overlay" aria-hidden="true">
-                    <svg class="radar-scope-rings" viewBox="0 0 180 180" fill="none">
-                      <circle cx="90" cy="90" r="82" stroke="#6DFF8E" stroke-width="1.5" opacity="0.65" />
-                      <circle cx="90" cy="90" r="56" stroke="#B8BFBA" stroke-width="1.2" opacity="0.55" />
-                      <circle cx="90" cy="90" r="28" stroke="#6DFF8E" stroke-width="1.2" opacity="0.65" />
-                      <line x1="8" y1="90" x2="172" y2="90" stroke="#B8BFBA" stroke-width="1" opacity="0.45" />
-                      <line x1="90" y1="8" x2="90" y2="172" stroke="#B8BFBA" stroke-width="1" opacity="0.45" />
-                    </svg>
-                    <div class="radar-scope-sweep"></div>
-                    <span class="radar-blip b1"></span>
-                    <span class="radar-blip b2"></span>
-                    <span class="radar-blip b3"></span>
-                  </div>
-
-                  <div class="visual-hud-top">
-                    <span class="hud-tag"><i class="diamond-dot" aria-hidden="true"></i> PUBLIC FILINGS</span>
-                    <span class="hud-tag is-phosphor">REFRESHED EVERY 7 DAYS</span>
-                  </div>
-                  <div class="visual-hud-bottom">
-                    <span>PourWire API // Philadelphia L&amp;I</span>
-                    <span>NY · PA · CA · TX · FL · AZ · IL</span>
-                  </div>
+            <div class="hero-visual">
+              <div class="visual-frame">
+                <picture>
+                  <source srcset="./assets/landing/hospitality-buildout.webp" type="image/webp" />
+                  <img
+                    src="./assets/landing/hospitality-buildout.jpg"
+                    alt="Restaurant and cocktail bar buildout prior to opening"
+                    width="1400"
+                    height="787"
+                    fetchpriority="high"
+                    decoding="async"
+                  />
+                </picture>
+                <div class="visual-scrim" aria-hidden="true"></div>
+                <div class="reticle-ring" aria-hidden="true">
+                  <div id="hero-reticle-beam" class="reticle-beam"></div>
+                  <span class="reticle-core"></span>
+                </div>
+                <div class="visual-hud-top">
+                  <span class="hud-pill"><i class="hud-dot" aria-hidden="true"></i> PUBLIC FILINGS</span>
+                  <span class="hud-pill is-lime">REFRESHED EVERY 7 DAYS</span>
+                </div>
+                <div class="visual-hud-bottom">
+                  <span>PourWire API · Philadelphia L&amp;I</span>
+                  <span>NY · PA · CA · TX · FL · AZ · IL</span>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- SLIDE 02 (072°) — LIVE 3-CARD DEMO PER CITY -->
-      <section class="carousel-slide" id="live-demo" data-face="1" data-deg="072" role="group" aria-roledescription="slide" aria-label="2 of 5: Live 3-card demo">
-        <div class="slide-frame">
-          <button type="button" class="peek-trigger" data-face-jump="1" aria-label="Focus slide 2: Live 3-card demo" tabindex="-1">
-            <span class="peek-label">02 // Live Demo</span>
-          </button>
-          <div class="face-sheet" inert>
-            <div class="face-inner demo-layout">
-              <div class="panel-head-row">
-                <div>
-                  <div class="eyebrow">02 / 05 // Live Concept Demo</div>
-                  <h2><span class="accent-block">3 newest filings</span> per city.</h2>
-                  <p class="sector-hook">Pick a metro to inspect real public applications—complete with score, inferred license class, stage, and map pin.</p>
-                </div>
-                <div class="cadence-cluster">
-                  <span class="hud-tag is-phosphor"><i class="diamond-dot is-dark" aria-hidden="true"></i> Refreshed every 7 days</span>
-                  <span id="demo-refresh-countdown" class="mono-meta">Next refresh in 7d</span>
-                  <span id="demo-updated-meta" class="mono-meta"></span>
-                </div>
+        <!-- SECTOR 02 (072°) — LIVE 3-CARD DEMO PER CITY -->
+        <section class="radar-panel panel-demo" id="live-demo" data-sector="1" data-deg="072" aria-label="Weekly live demo">
+          <div class="panel-inner demo-layout">
+            <div class="panel-head-row">
+              <div>
+                <div class="eyebrow">072° · Live Demo</div>
+                <h2><span class="accent">3 newest filings</span> per city.</h2>
               </div>
-
-              <div id="demo-city-tabs" class="city-tabs" role="tablist" aria-label="Select US metro"></div>
-
-              <div class="demo-subbar">
-                <strong id="demo-city-title">Philadelphia, PA</strong>
-                <span id="demo-city-source" class="mono-meta"></span>
-              </div>
-
-              <div id="demo-openings-grid" class="demo-grid" role="tabpanel" aria-live="polite"></div>
-
-              <div class="demo-cta-bar">
-                <div class="demo-cta-copy">
-                  <strong>Want more than 3 venues in your territory?</strong>
-                  <span>Public administrative filings — not confirmed openings.</span>
-                </div>
-                <a class="btn btn-dark btn-compact" href="#request-sample" data-face-jump="4">Request your city sample →</a>
+              <div class="cadence-cluster">
+                <span class="hud-pill is-lime"><i class="hud-dot" aria-hidden="true"></i> Refreshed every 7 days</span>
+                <span id="demo-refresh-countdown" class="mono-meta">Next refresh in 7d</span>
+                <span id="demo-updated-meta" class="mono-meta"></span>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- SLIDE 03 (144°) — GEOSPATIAL HEATMAP & 0-100 SCORING -->
-      <section class="carousel-slide" id="scoring" data-face="2" data-deg="144" role="group" aria-roledescription="slide" aria-label="3 of 5: Geospatial heatmap and scoring">
-        <div class="slide-frame">
-          <button type="button" class="peek-trigger" data-face-jump="2" aria-label="Focus slide 3: Heatmap and scoring" tabindex="-1">
-            <span class="peek-label">03 // Heatmap</span>
-          </button>
-          <div class="face-sheet" inert>
-            <div class="face-inner scoring-grid">
-              <div class="heatmap-showcase">
-                <div class="visual-frame heatmap-frame">
-                  <picture>
-                    <source srcset="./assets/landing/metro-heatmap.webp" type="image/webp" />
-                    <img
-                      src="./assets/landing/metro-heatmap.jpg"
-                      alt="Geospatial dark-mode heatmap showing hospitality filing clusters across city corridors"
-                      width="1344"
-                      height="756"
-                      decoding="async"
-                    />
-                  </picture>
-                  <div class="visual-tint" aria-hidden="true"></div>
-                  <div class="radar-scope-overlay" aria-hidden="true">
-                    <svg class="radar-scope-rings" viewBox="0 0 180 180" fill="none">
-                      <circle cx="90" cy="90" r="82" stroke="#6DFF8E" stroke-width="1.5" opacity="0.65" />
-                      <circle cx="90" cy="90" r="46" stroke="#B8BFBA" stroke-width="1.2" opacity="0.55" />
-                    </svg>
-                    <div class="radar-scope-sweep"></div>
-                    <span class="radar-blip b1"></span>
-                    <span class="radar-blip b2"></span>
-                  </div>
-                  <div class="visual-hud-top">
-                    <span class="hud-tag is-phosphor">GEOSPATIAL HEATMAP</span>
-                    <span class="hud-tag">CORRIDOR DENSITY</span>
-                  </div>
-                  <div class="visual-hud-bottom">
-                    <span>Exact Parcel // Philadelphia L&amp;I</span>
-                    <span>ZIP Centroid (Inf) // PourWire</span>
-                  </div>
+            <div id="demo-city-tabs" class="city-tabs" role="tablist" aria-label="Select US metro"></div>
+
+            <div class="demo-subbar">
+              <strong id="demo-city-title">Philadelphia, PA</strong>
+              <span id="demo-city-source" class="mono-meta"></span>
+            </div>
+
+            <div id="demo-openings-grid" class="demo-grid" role="tabpanel" aria-live="polite"></div>
+
+            <div class="demo-foot-note">
+              <span>Public administrative filings — not confirmed openings.</span>
+              <a class="inline-cta" href="#request-sample" data-sector-jump="4">Request full city sample →</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTOR 03 (144°) — GEOSPATIAL HEATMAP & 0-100 SCORING -->
+        <section class="radar-panel panel-scoring" id="scoring" data-sector="2" data-deg="144" aria-label="Heatmap and deterministic scoring">
+          <div class="panel-inner scoring-grid">
+            <div class="heatmap-showcase">
+              <div class="visual-frame heatmap-frame">
+                <picture>
+                  <source srcset="./assets/landing/metro-heatmap.webp" type="image/webp" />
+                  <img
+                    src="./assets/landing/metro-heatmap.jpg"
+                    alt="Geospatial dark-mode heatmap showing hospitality filing clusters across city corridors"
+                    width="1344"
+                    height="756"
+                    decoding="async"
+                  />
+                </picture>
+                <div class="visual-hud-top">
+                  <span class="hud-pill is-lime">GEOSPATIAL HEATMAP</span>
+                  <span class="hud-pill">CORRIDOR DENSITY</span>
+                </div>
+                <div class="visual-hud-bottom">
+                  <span>Exact Parcel · Philadelphia L&amp;I</span>
+                  <span>ZIP Centroid (Inf) · PourWire</span>
                 </div>
               </div>
+            </div>
 
-              <div class="scoring-col">
-                <div>
-                  <div class="eyebrow">03 / 05 // Signal Scoring</div>
-                  <h2>Transparent <span class="accent-block">0–100</span> score.</h2>
-                  <p class="sector-hook">Every filing is ranked from verifiable public attributes—so your reps prioritize fresh buildouts over stale paperwork.</p>
+            <div class="scoring-col">
+              <div class="eyebrow">144° · Deterministic Score</div>
+              <h2>Transparent <span class="accent">0–100</span> signal.</h2>
+
+              <div class="factor-list">
+                <div class="factor-row">
+                  <div class="factor-top">
+                    <span class="factor-name"><strong>01</strong> Filing Recency</span>
+                    <span class="factor-pts">+28</span>
+                  </div>
+                  <div class="factor-bar"><span style="width: 72%"></span></div>
+                  <span class="factor-key">7–14 day filings prioritized</span>
                 </div>
 
-                <div class="factor-list">
-                  <div class="futurist-card factor-row">
-                    <div class="factor-top">
-                      <span class="factor-name"><strong>01</strong> Filing Recency</span>
-                      <span class="factor-pts">+28</span>
-                    </div>
-                    <div class="factor-bar"><span style="width: 72%"></span></div>
-                    <span class="factor-key">7–14 day filings prioritized</span>
+                <div class="factor-row">
+                  <div class="factor-top">
+                    <span class="factor-name"><strong>02</strong> License &amp; Stage</span>
+                    <span class="factor-pts">+42</span>
                   </div>
-
-                  <div class="futurist-card factor-row">
-                    <div class="factor-top">
-                      <span class="factor-name"><strong>02</strong> License &amp; Stage</span>
-                      <span class="factor-pts">+42</span>
-                    </div>
-                    <div class="factor-bar"><span style="width: 100%"></span></div>
-                    <span class="factor-key">Full Liquor · 30+ Seats · Pending / Buildout</span>
-                  </div>
-
-                  <div class="futurist-card factor-row">
-                    <div class="factor-top">
-                      <span class="factor-name"><strong>03</strong> Corroboration</span>
-                      <span class="factor-pts">+30</span>
-                    </div>
-                    <div class="factor-bar"><span style="width: 78%"></span></div>
-                    <span class="factor-key">Multi-filing match · DBA · Exact address</span>
-                  </div>
+                  <div class="factor-bar"><span style="width: 100%"></span></div>
+                  <span class="factor-key">Full Liquor · 30+ Seats · Pending / Buildout</span>
                 </div>
 
-                <div class="sector-cta-row">
-                  <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">See scored sample for your city →</a>
+                <div class="factor-row">
+                  <div class="factor-top">
+                    <span class="factor-name"><strong>03</strong> Corroboration</span>
+                    <span class="factor-pts">+30</span>
+                  </div>
+                  <div class="factor-bar"><span style="width: 78%"></span></div>
+                  <span class="factor-key">Multi-filing match · DBA · Exact address</span>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- SLIDE 04 (216°) — STAGES, GOVERNANCE & PAROLE IN LIBERTÀ -->
-      <section class="carousel-slide" id="timeline" data-face="3" data-deg="216" role="group" aria-roledescription="slide" aria-label="4 of 5: Filing stages and governance">
-        <div class="slide-frame">
-          <button type="button" class="peek-trigger" data-face-jump="3" aria-label="Focus slide 4: Filing stages and governance" tabindex="-1">
-            <span class="peek-label">04 // Stages</span>
-          </button>
-          <div class="face-sheet" inert>
-            <div class="face-inner stages-layout">
-              <!-- Signature #5: Parole in libertà (Marinetti typographic collage) -->
-              <div class="parole-in-liberta" aria-hidden="true">
-                <span class="p1">SEGNALE</span>
-                <span class="p2">DINAMISMO</span>
-                <span class="p3">RADAR 0-100</span>
-                <span class="p4">ZANG TUMB TUMB // 9 METROS</span>
+        <!-- SECTOR 04 (216°) — PIPELINE STAGES & GOVERNANCE -->
+        <section class="radar-panel panel-stages" id="timeline" data-sector="3" data-deg="216" aria-label="Filing stages and governance">
+          <div class="panel-inner stages-layout">
+            <div class="stages-top">
+              <div class="eyebrow">216° · Lifecycle &amp; Governance</div>
+              <h2>Pending <span class="accent">→</span> Buildout <span class="accent">→</span> Issued.</h2>
+            </div>
+
+            <div class="stage-rail">
+              <article class="stage-node node-pending">
+                <div class="stage-node-head">
+                  <span class="stage-num">01</span>
+                  <span class="stage-pill stage-pending"><i class="stage-dot" aria-hidden="true"></i> Pending</span>
+                </div>
+                <h3>Application Filed</h3>
+                <span class="stage-key">Earliest license signal</span>
+              </article>
+
+              <article class="stage-node node-buildout">
+                <div class="stage-node-head">
+                  <span class="stage-num">02</span>
+                  <span class="stage-pill stage-buildout"><i class="stage-dot" aria-hidden="true"></i> Buildout</span>
+                </div>
+                <h3>Active Permits</h3>
+                <span class="stage-key">Site work &amp; vendor selection</span>
+              </article>
+
+              <article class="stage-node node-issued">
+                <div class="stage-node-head">
+                  <span class="stage-num">03</span>
+                  <span class="stage-pill stage-issued"><i class="stage-dot" aria-hidden="true"></i> Issued</span>
+                </div>
+                <h3>License Active</h3>
+                <span class="stage-key">Near-term opening window</span>
+              </article>
+            </div>
+
+            <div id="governance" class="gov-strip" role="region" aria-label="Data governance">
+              <div class="gov-pill-card">
+                <span class="gov-tag">OBSERVED</span>
+                <strong>Public Registries</strong>
+                <span>PourWire (CC BY 4.0) · Philadelphia L&amp;I</span>
               </div>
-
-              <div class="panel-head-row">
-                <div>
-                  <div class="eyebrow">04 / 05 // Lifecycle &amp; Governance</div>
-                  <h2>Pending → <span class="accent-block">Buildout</span> → Issued.</h2>
-                  <p class="sector-hook">Know where every record sits in municipal review—with strict separation between observed public data and labeled inferences.</p>
-                </div>
-                <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">Get a verified city sample →</a>
+              <div class="gov-pill-card">
+                <span class="gov-tag">LABELED</span>
+                <strong>Inferred Fields</strong>
+                <span>Scores, license classes &amp; ZIP centroids marked</span>
               </div>
-
-              <div class="stage-rail">
-                <article class="futurist-card stage-node">
-                  <div class="stage-node-head">
-                    <span class="stage-num">01</span>
-                    <span class="stage-pill is-phosphor"><i class="diamond-dot is-dark" aria-hidden="true"></i> Pending</span>
-                  </div>
-                  <h3>Application Filed</h3>
-                  <span class="stage-key">Earliest license signal—start research before competitors notice.</span>
-                </article>
-
-                <article class="futurist-card stage-node">
-                  <div class="stage-node-head">
-                    <span class="stage-num">02</span>
-                    <span class="stage-pill"><i class="diamond-dot" aria-hidden="true"></i> Buildout</span>
-                  </div>
-                  <h3>Active Permits</h3>
-                  <span class="stage-key">Site work underway—prime window for vendor outreach.</span>
-                </article>
-
-                <article class="futurist-card stage-node">
-                  <div class="stage-node-head">
-                    <span class="stage-num">03</span>
-                    <span class="stage-pill"><i class="diamond-dot is-ash" aria-hidden="true"></i> Issued</span>
-                  </div>
-                  <h3>License Active</h3>
-                  <span class="stage-key">Near-term opening window—confirm status on site.</span>
-                </article>
-              </div>
-
-              <div class="section-rule" aria-hidden="true"></div>
-
-              <div id="governance" class="gov-strip stripe-texture" role="region" aria-label="Data governance">
-                <div class="gov-pill-card">
-                  <span class="gov-tag">OBSERVED</span>
-                  <strong>Public Registries</strong>
-                  <span>PourWire (CC BY 4.0) · Philadelphia L&amp;I</span>
-                </div>
-                <div class="gov-pill-card">
-                  <span class="gov-tag">LABELED</span>
-                  <strong>Inferred Fields</strong>
-                  <span>Scores, license classes &amp; ZIP centroids marked</span>
-                </div>
-                <div class="gov-pill-card">
-                  <span class="gov-tag is-phosphor">RULE</span>
-                  <strong>Filings ≠ Openings</strong>
-                  <span>Verify site status independently</span>
-                </div>
+              <div class="gov-pill-card">
+                <span class="gov-tag is-lime">RULE</span>
+                <strong>Filings ≠ Openings</strong>
+                <span>Verify site status independently</span>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- SLIDE 05 (288°) — REQUEST SAMPLE CTA (Phosphor BG + Ash Diagonal Band) -->
-      <section class="carousel-slide" id="request-sample" data-face="4" data-deg="288" role="group" aria-roledescription="slide" aria-label="5 of 5: Request a sample">
-        <div class="slide-frame">
-          <button type="button" class="peek-trigger" data-face-jump="4" aria-label="Focus slide 5: Request a sample" tabindex="-1">
-            <span class="peek-label">05 // Sample</span>
-          </button>
-          <div class="face-sheet" inert>
-            <div class="face-inner sample-cta-shell">
-              <div class="sample-grid">
-                <div class="sample-left">
-                  <div>
-                    <div class="eyebrow is-on-phosphor">05 / 05 // Concept Test</div>
-                    <h2>Request a <span class="accent-block-dark">sample</span><br />for your city.</h2>
-                    <p class="sector-hook">Tell us your US metro and what you supply—we’ll send a curated weekly snapshot of recent public filings for your market.</p>
-                  </div>
+        <!-- SECTOR 05 (288°) — REQUEST SAMPLE CTA -->
+        <section class="radar-panel panel-sample" id="request-sample" data-sector="4" data-deg="288" aria-label="Request a sample for your city">
+          <div class="panel-inner sample-grid">
+            <div class="sample-left">
+              <div class="eyebrow">288° · Concept Test</div>
+              <h2>Request a <span class="accent">sample</span><br />for your city.</h2>
 
-                  <div class="sample-thumb">
-                    <picture>
-                      <source srcset="./assets/landing/bar-craft-prep.webp" type="image/webp" />
-                      <img
-                        src="./assets/landing/bar-craft-prep.jpg"
-                        alt="Hospitality bar counter prepared ahead of opening"
-                        width="1000"
-                        height="750"
-                        decoding="async"
-                      />
-                    </picture>
-                    <div class="visual-tint" aria-hidden="true"></div>
-                    <span class="sample-thumb-badge">WEEKLY SNAPSHOT // 9 US METROS</span>
-                  </div>
-                </div>
-
-                <div class="sample-right">
-                  <form id="sample-request-form" class="sample-form" novalidate>
-                    <div class="form-field">
-                      <label for="req-city">City / Metro</label>
-                      <select id="req-city" name="city" required>
-                        <option value="Philadelphia, PA">Philadelphia, PA</option>
-                        <option value="New York City, NY">New York City, NY</option>
-                        <option value="Los Angeles, CA">Los Angeles, CA</option>
-                        <option value="Houston, TX">Houston, TX</option>
-                        <option value="Dallas–Fort Worth, TX">Dallas–Fort Worth, TX</option>
-                        <option value="Austin, TX">Austin, TX</option>
-                        <option value="Miami–Fort Lauderdale, FL">Miami–Fort Lauderdale, FL</option>
-                        <option value="Phoenix, AZ">Phoenix, AZ</option>
-                        <option value="Chicago Suburbs, IL">Chicago Suburbs, IL</option>
-                        <option value="Other US Metro">Other US Metro</option>
-                      </select>
-                    </div>
-
-                    <div class="form-field">
-                      <label for="req-category">Supplier category</label>
-                      <input id="req-category" name="category" type="text" placeholder="Wine, Coffee, POS, Equipment..." maxlength="80" required />
-                    </div>
-
-                    <div class="form-field">
-                      <label for="req-email">Work email</label>
-                      <input id="req-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-full">Request a sample for your city →</button>
-                    <p id="sample-form-status" class="form-status" role="status" aria-live="polite"></p>
-                  </form>
-
-                  <footer class="micro-footer">
-                    <span>NEW OPENING <em>RADAR</em></span>
-                    <span>PourWire (CC BY 4.0) · Philadelphia L&amp;I · Refreshed every 7 days · Filings ≠ Openings</span>
-                  </footer>
-                </div>
+              <div class="sample-thumb">
+                <picture>
+                  <source srcset="./assets/landing/bar-craft-prep.webp" type="image/webp" />
+                  <img
+                    src="./assets/landing/bar-craft-prep.jpg"
+                    alt="Hospitality bar counter prepared ahead of opening"
+                    width="1000"
+                    height="750"
+                    decoding="async"
+                  />
+                </picture>
+                <span class="sample-thumb-badge">WEEKLY SNAPSHOT · 9 US METROS</span>
               </div>
             </div>
+
+            <div class="sample-right">
+              <form id="sample-request-form" class="sample-form" novalidate>
+                <div class="form-field">
+                  <label for="req-city">City / Metro</label>
+                  <select id="req-city" name="city" required>
+                    <option value="Philadelphia, PA">Philadelphia, PA</option>
+                    <option value="New York City, NY">New York City, NY</option>
+                    <option value="Los Angeles, CA">Los Angeles, CA</option>
+                    <option value="Houston, TX">Houston, TX</option>
+                    <option value="Dallas–Fort Worth, TX">Dallas–Fort Worth, TX</option>
+                    <option value="Austin, TX">Austin, TX</option>
+                    <option value="Miami–Fort Lauderdale, FL">Miami–Fort Lauderdale, FL</option>
+                    <option value="Phoenix, AZ">Phoenix, AZ</option>
+                    <option value="Chicago Suburbs, IL">Chicago Suburbs, IL</option>
+                    <option value="Other US Metro">Other US Metro</option>
+                  </select>
+                </div>
+
+                <div class="form-field">
+                  <label for="req-category">Supplier category</label>
+                  <input id="req-category" name="category" type="text" placeholder="Wine, Coffee, POS, Equipment..." maxlength="80" required />
+                </div>
+
+                <div class="form-field">
+                  <label for="req-email">Work email</label>
+                  <input id="req-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">Request a sample for your city <span aria-hidden="true">→</span></button>
+                <p id="sample-form-status" class="form-status" role="status" aria-live="polite"></p>
+              </form>
+
+              <footer class="micro-footer">
+                <span>NEW OPENING <em>RADAR</em></span>
+                <span>PourWire (CC BY 4.0) · Philadelphia L&amp;I · Refreshed every 7 days · Filings ≠ Openings</span>
+              </footer>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Bottom Radar Sweep HUD (Desktop Horizontal Controls & Progress Scale) -->
+      <div class="radar-hud-dock" aria-label="Radar sweep telemetry">
+        <div class="hud-scale-wrap">
+          <div class="hud-scale-track">
+            <div id="hud-scale-fill" class="hud-scale-fill"></div>
+          </div>
+          <div class="hud-ticks">
+            <button type="button" class="hud-tick is-active" data-sector-jump="0"><span>000°</span> Signal</button>
+            <button type="button" class="hud-tick" data-sector-jump="1"><span>072°</span> Demo</button>
+            <button type="button" class="hud-tick" data-sector-jump="2"><span>144°</span> Heatmap</button>
+            <button type="button" class="hud-tick" data-sector-jump="3"><span>216°</span> Stages</button>
+            <button type="button" class="hud-tick" data-sector-jump="4"><span>288°</span> Sample</button>
           </div>
         </div>
-      </section>
-
+        <div class="hud-step-controls">
+          <button type="button" id="hud-prev" class="hud-arrow" aria-label="Previous radar sector">←</button>
+          <span id="hud-sector-count" class="hud-count">01 / 05</span>
+          <button type="button" id="hud-next" class="hud-arrow" aria-label="Next radar sector">→</button>
+        </div>
+      </div>
     </div>
   </main>
 
-  <!-- Fixed Bottom Carousel Dock -->
-  <nav class="cylinder-dock" aria-label="Carousel slide navigation">
-    <div class="dock-inner">
-      <button type="button" id="hud-prev" class="hud-arrow" aria-label="Previous slide">←</button>
-
-      <div class="dock-scale-wrap">
-        <div class="dock-track">
-          <div id="hud-scale-fill" class="dock-fill"></div>
-        </div>
-        <div class="dock-ticks">
-          <button type="button" class="hud-tick is-active" data-face-jump="0" aria-current="page"><span>01</span> <em>Signal</em></button>
-          <button type="button" class="hud-tick" data-face-jump="1"><span>02</span> <em>Demo</em></button>
-          <button type="button" class="hud-tick" data-face-jump="2"><span>03</span> <em>Heatmap</em></button>
-          <button type="button" class="hud-tick" data-face-jump="3"><span>04</span> <em>Stages</em></button>
-          <button type="button" class="hud-tick" data-face-jump="4"><span>05</span> <em>Sample</em></button>
-        </div>
-      </div>
-
-      <span id="hud-sector-count" class="hud-count">01 / 05</span>
-      <button type="button" id="hud-next" class="hud-arrow" aria-label="Next slide">→</button>
-    </div>
-  </nav>
-
-  <!-- Offline fallback bootstrap (overridden automatically by ./assets/landing/weekly-demo.json) -->
+  <!-- Offline fallback bootstrap (overridden by ./assets/landing/weekly-demo.json) -->
   <script id="weekly-demo-bootstrap" type="application/json">
     {
       "refreshCadenceDays": 7,
@@ -2345,604 +407,6 @@
     }
   </script>
 
-  <script type="module">
-    const DEMO_JSON_URL = './assets/landing/weekly-demo.json';
-    const SAMPLE_REQUEST_EMAIL = 'hello@newopeningradar.com';
-    const SLIDE_COUNT = 5;
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function formatDateShort(iso) {
-      if (!iso) return 'N/A';
-      const ts = iso.length === 10 ? Date.parse(`${iso}T00:00:00Z`) : Date.parse(iso);
-      if (!Number.isFinite(ts)) return iso;
-      return new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: '2-digit',
-        timeZone: 'UTC',
-      }).format(new Date(ts));
-    }
-
-    function formatCountdownToNextRefresh(nextIso) {
-      const nextTs = Date.parse(nextIso || '');
-      if (!Number.isFinite(nextTs)) return '7-day cycle';
-      const diffMs = nextTs - Date.now();
-      if (diffMs <= 0) return 'Refresh due';
-      const totalHours = Math.ceil(diffMs / (60 * 60 * 1000));
-      const days = Math.floor(totalHours / 24);
-      const hours = totalHours % 24;
-      return days > 0 ? `Next refresh ${days}d ${hours}h` : `Next refresh ${hours}h`;
-    }
-
-    function tierClass(tier) {
-      if (tier === 'Hot') return 'tier-hot';
-      if (tier === 'Warm') return 'tier-warm';
-      return 'tier-monitor';
-    }
-
-    function modSlide(n) {
-      return ((n % SLIDE_COUNT) + SLIDE_COUNT) % SLIDE_COUNT;
-    }
-
-    function initMotionToggle() {
-      const btn = document.getElementById('motion-toggle');
-      if (!btn) return;
-      let paused = false;
-      btn.addEventListener('click', () => {
-        paused = !paused;
-        document.body.classList.toggle('is-motion-paused', paused);
-        btn.textContent = paused ? 'Play' : 'Pause';
-        btn.setAttribute('aria-label', paused ? 'Play ambient animations' : 'Pause ambient animations');
-      });
-    }
-
-    function initCoverflowCarousel() {
-      const stage = document.getElementById('cylinder-stage');
-      const slides = [...document.querySelectorAll('.carousel-slide')];
-      const sheets = slides.map((s) => s.querySelector('.face-sheet'));
-      const peekBtns = slides.map((s) => s.querySelector('.peek-trigger'));
-      const navLinks = [...document.querySelectorAll('.sector-link')];
-      const dockTicks = [...document.querySelectorAll('.hud-tick')];
-
-      const azimuthReadout = document.getElementById('azimuth-readout');
-      const scaleFill = document.getElementById('hud-scale-fill');
-      const sectorCountEl = document.getElementById('hud-sector-count');
-
-      const prevBtns = [document.getElementById('hud-prev'), document.getElementById('edge-prev')].filter(Boolean);
-      const nextBtns = [document.getElementById('hud-next'), document.getElementById('edge-next')].filter(Boolean);
-
-      if (!stage || slides.length === 0) return;
-
-      const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-      let currentTurn = 0;
-      let targetTurn = 0;
-      let activeIdx = 0;
-      let isDragging = false;
-      let rafId = 0;
-      let lastFrameTs = 0;
-      let wheelLockUntil = 0;
-
-      function updateChrome(idx) {
-        activeIdx = idx;
-        const prevIdx = modSlide(idx - 1);
-        const nextIdx = modSlide(idx + 1);
-
-        navLinks.forEach((el) => {
-          el.classList.toggle('is-active', Number(el.dataset.faceJump) === idx);
-        });
-        dockTicks.forEach((el) => {
-          const isAct = Number(el.dataset.faceJump) === idx;
-          el.classList.toggle('is-active', isAct);
-          if (isAct) el.setAttribute('aria-current', 'page');
-          else el.removeAttribute('aria-current');
-        });
-        if (sectorCountEl) {
-          sectorCountEl.textContent = `0${idx + 1} / 0${SLIDE_COUNT}`;
-        }
-        if (scaleFill) {
-          scaleFill.style.transform = `scaleX(${((idx + 1) / SLIDE_COUNT).toFixed(4)})`;
-        }
-
-        slides.forEach((slide, i) => {
-          const isAct = i === idx;
-          const isPrev = i === prevIdx;
-          const isNext = i === nextIdx;
-          const isPeek = isPrev || isNext;
-
-          slide.classList.toggle('is-active', isAct);
-          slide.classList.toggle('is-peek', isPeek);
-          slide.classList.toggle('is-peek-prev', isPrev);
-          slide.classList.toggle('is-peek-next', isNext);
-
-          if (sheets[i]) sheets[i].inert = !isAct;
-          if (peekBtns[i]) peekBtns[i].tabIndex = isPeek ? 0 : -1;
-        });
-      }
-
-      function renderCoverflow() {
-        const reduced = reducedMotionMq.matches;
-        const vw = window.innerWidth;
-        const isMobile = vw < 960;
-        const desktopCardW = Math.min(940, vw * 0.75);
-
-        slides.forEach((slide, i) => {
-          let d = ((i - currentTurn) % SLIDE_COUNT + SLIDE_COUNT) % SLIDE_COUNT;
-          if (d > SLIDE_COUNT / 2) d -= SLIDE_COUNT;
-          const absD = Math.abs(d);
-
-          if (reduced) {
-            const visible = absD < 0.5;
-            slide.style.visibility = visible ? 'visible' : 'hidden';
-            slide.style.opacity = visible ? '1' : '0';
-            slide.style.transform = 'none';
-            slide.style.zIndex = visible ? '30' : '1';
-            return;
-          }
-
-          if (absD > 2.05) {
-            slide.style.visibility = 'hidden';
-            slide.style.opacity = '0';
-            slide.style.zIndex = '1';
-            return;
-          }
-
-          let tx;
-          let tz;
-          let angleDeg;
-          let scale;
-          let opacity;
-
-          if (isMobile) {
-            tx = d * (vw * 0.91);
-            tz = -absD * 80;
-            angleDeg = -d * 14;
-            scale = Math.max(0.82, 1 - absD * 0.09);
-            opacity = absD <= 1.25 ? Math.max(0, 1 - absD * 0.45) : 0;
-          } else {
-            const sign = d < 0 ? -1 : 1;
-            const offset1 = desktopCardW * 0.68;
-            const offset2 = desktopCardW * 1.06;
-            tx = absD <= 1
-              ? d * offset1
-              : sign * (offset1 + (absD - 1) * (offset2 - offset1));
-            tz = -absD * 195;
-            angleDeg = -Math.max(-44, Math.min(44, d * 26));
-            scale = Math.max(0.68, 1 - absD * 0.15);
-            opacity = absD <= 1
-              ? 1 - absD * 0.34
-              : Math.max(0, 0.66 - (absD - 1) * 0.62);
-          }
-
-          const persp = isMobile ? 1100 : 1450;
-          slide.style.visibility = opacity > 0.02 ? 'visible' : 'hidden';
-          slide.style.opacity = opacity.toFixed(3);
-          slide.style.zIndex = String(Math.round(30 - absD * 12));
-          slide.style.transform = `perspective(${persp}px) translate3d(${tx.toFixed(1)}px, 0px, ${tz.toFixed(1)}px) rotateY(${angleDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-        });
-
-        const deg = (((currentTurn * 72) % 360) + 360) % 360;
-        if (azimuthReadout) azimuthReadout.textContent = `${String(Math.round(deg) % 360).padStart(3, '0')}°`;
-      }
-
-      function tick(ts) {
-        if (!lastFrameTs) lastFrameTs = ts;
-        const dt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));
-        lastFrameTs = ts;
-
-        if (!isDragging) {
-          if (reducedMotionMq.matches) {
-            currentTurn = targetTurn;
-          } else {
-            const alpha = 1 - Math.exp(-9.6 * dt);
-            currentTurn += (targetTurn - currentTurn) * alpha;
-            if (Math.abs(targetTurn - currentTurn) < 0.0008) {
-              currentTurn = targetTurn;
-            }
-          }
-        }
-
-        renderCoverflow();
-
-        if (isDragging || currentTurn !== targetTurn) {
-          rafId = window.requestAnimationFrame(tick);
-        } else {
-          rafId = 0;
-          lastFrameTs = 0;
-        }
-      }
-
-      function startLoop() {
-        if (!rafId) {
-          lastFrameTs = 0;
-          rafId = window.requestAnimationFrame(tick);
-        }
-      }
-
-      function turnBy(delta) {
-        stage.scrollLeft = 0;
-        targetTurn = Math.round(targetTurn) + delta;
-        updateChrome(modSlide(targetTurn));
-        startLoop();
-      }
-
-      function jumpToSlide(destIdx) {
-        stage.scrollLeft = 0;
-        const normalizedDest = modSlide(destIdx);
-        const currentBase = Math.round(targetTurn);
-        const curIdx = modSlide(currentBase);
-        let delta = normalizedDest - curIdx;
-        if (delta > SLIDE_COUNT / 2) delta -= SLIDE_COUNT;
-        if (delta < -SLIDE_COUNT / 2) delta += SLIDE_COUNT;
-        targetTurn = currentBase + delta;
-        updateChrome(normalizedDest);
-        startLoop();
-      }
-
-      document.addEventListener('click', (e) => {
-        const trigger = e.target.closest('[data-face-jump]');
-        if (!trigger) return;
-        const idx = Number(trigger.dataset.faceJump);
-        if (!Number.isFinite(idx)) return;
-        e.preventDefault();
-        jumpToSlide(idx);
-      });
-
-      prevBtns.forEach((btn) => btn.addEventListener('click', () => turnBy(-1)));
-      nextBtns.forEach((btn) => btn.addEventListener('click', () => turnBy(1)));
-
-      document.addEventListener('keydown', (e) => {
-        const tag = document.activeElement?.tagName;
-        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-        if (document.activeElement?.getAttribute('role') === 'tab') return;
-        if (e.key === 'ArrowRight' || e.key === 'PageDown') {
-          e.preventDefault();
-          turnBy(1);
-        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-          e.preventDefault();
-          turnBy(-1);
-        }
-      });
-
-      stage.addEventListener(
-        'wheel',
-        (e) => {
-          const sheet = sheets[activeIdx];
-          const absX = Math.abs(e.deltaX);
-          const absY = Math.abs(e.deltaY);
-          const dominant = absX > absY ? e.deltaX : e.deltaY;
-
-          if (absY >= absX && sheet && sheet.scrollHeight > sheet.clientHeight + 4) {
-            const atTop = sheet.scrollTop <= 1;
-            const atBottom = sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 2;
-            if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atBottom)) return;
-          }
-
-          if (Math.abs(dominant) < 10) return;
-          e.preventDefault();
-
-          const now = performance.now();
-          if (now < wheelLockUntil) return;
-          wheelLockUntil = now + 500;
-          turnBy(dominant > 0 ? 1 : -1);
-        },
-        { passive: false }
-      );
-
-      let mouseDown = false;
-      let mouseStartX = 0;
-      let mouseStartTurn = 0;
-
-      stage.addEventListener('pointerdown', (e) => {
-        if (e.pointerType !== 'mouse' || e.button !== 0) return;
-        if (e.target.closest('button, a, input, select, textarea, label, [role="tab"]')) return;
-        mouseDown = true;
-        mouseStartX = e.clientX;
-        mouseStartTurn = currentTurn;
-      });
-
-      window.addEventListener('pointermove', (e) => {
-        if (!mouseDown) return;
-        const dx = e.clientX - mouseStartX;
-        if (!isDragging && Math.abs(dx) > 8) {
-          isDragging = true;
-          stage.classList.add('is-dragging');
-        }
-        if (isDragging) {
-          currentTurn = mouseStartTurn - dx / Math.max(360, window.innerWidth * 0.55);
-          startLoop();
-        }
-      });
-
-      function finishMouseDrag(endX) {
-        if (!mouseDown) return;
-        mouseDown = false;
-        if (!isDragging) return;
-        isDragging = false;
-        stage.classList.remove('is-dragging');
-        const dx = endX - mouseStartX;
-        if (dx < -70) targetTurn = Math.round(mouseStartTurn) + 1;
-        else if (dx > 70) targetTurn = Math.round(mouseStartTurn) - 1;
-        else targetTurn = Math.round(mouseStartTurn);
-        updateChrome(modSlide(targetTurn));
-        startLoop();
-      }
-
-      window.addEventListener('pointerup', (e) => finishMouseDrag(e.clientX));
-      window.addEventListener('pointercancel', (e) => finishMouseDrag(e.clientX));
-
-      let touchStartX = 0;
-      let touchStartY = 0;
-      let touchAxis = null;
-      let dragStartTurn = 0;
-
-      stage.addEventListener(
-        'touchstart',
-        (e) => {
-          if (e.touches.length !== 1) return;
-          touchStartX = e.touches[0].clientX;
-          touchStartY = e.touches[0].clientY;
-          touchAxis = null;
-          dragStartTurn = currentTurn;
-        },
-        { passive: true }
-      );
-
-      stage.addEventListener(
-        'touchmove',
-        (e) => {
-          if (e.touches.length !== 1) return;
-          const dx = e.touches[0].clientX - touchStartX;
-          const dy = e.touches[0].clientY - touchStartY;
-
-          if (!touchAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-            touchAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
-          }
-
-          if (touchAxis === 'x') {
-            e.preventDefault();
-            isDragging = true;
-            currentTurn = dragStartTurn - dx / Math.max(260, window.innerWidth * 0.82);
-            startLoop();
-          }
-        },
-        { passive: false }
-      );
-
-      function finishTouchDrag(endX) {
-        if (!isDragging) return;
-        isDragging = false;
-        const dx = endX - touchStartX;
-        const threshold = Math.min(68, window.innerWidth * 0.16);
-        if (dx < -threshold) targetTurn = Math.round(dragStartTurn) + 1;
-        else if (dx > threshold) targetTurn = Math.round(dragStartTurn) - 1;
-        else targetTurn = Math.round(dragStartTurn);
-        updateChrome(modSlide(targetTurn));
-        startLoop();
-      }
-
-      stage.addEventListener(
-        'touchend',
-        (e) => {
-          const endX = e.changedTouches?.[0]?.clientX ?? touchStartX;
-          finishTouchDrag(endX);
-          touchAxis = null;
-        },
-        { passive: true }
-      );
-
-      stage.addEventListener(
-        'touchcancel',
-        () => {
-          finishTouchDrag(touchStartX);
-          touchAxis = null;
-        },
-        { passive: true }
-      );
-
-      window.addEventListener('resize', () => renderCoverflow(), { passive: true });
-      reducedMotionMq.addEventListener('change', () => renderCoverflow());
-
-      if (window.location.hash) {
-        const id = window.location.hash.slice(1);
-        const idx = slides.findIndex((s) => s.id === id || (id === 'governance' && s.id === 'timeline'));
-        if (idx > 0) {
-          currentTurn = idx;
-          targetTurn = idx;
-        }
-      }
-
-      updateChrome(modSlide(targetTurn));
-      renderCoverflow();
-    }
-
-    function renderCityDemo(demoData, activeSlug) {
-      const tabsEl = document.getElementById('demo-city-tabs');
-      const gridEl = document.getElementById('demo-openings-grid');
-      const cityTitleEl = document.getElementById('demo-city-title');
-      const citySourceEl = document.getElementById('demo-city-source');
-      const updatedEl = document.getElementById('demo-updated-meta');
-      const countdownEl = document.getElementById('demo-refresh-countdown');
-
-      const cities = Array.isArray(demoData?.cities) ? demoData.cities : [];
-      if (cities.length === 0 || !tabsEl || !gridEl) return;
-
-      const selected = cities.find((c) => c.slug === activeSlug) || cities[0];
-
-      if (updatedEl) updatedEl.textContent = `Updated ${formatDateShort(demoData.updatedAt)}`;
-      if (countdownEl) countdownEl.textContent = formatCountdownToNextRefresh(demoData.nextUpdateAt);
-
-      tabsEl.innerHTML = cities
-        .map((city) => {
-          const isSelected = city.slug === selected.slug;
-          return `
-            <button
-              type="button"
-              role="tab"
-              class="city-tab"
-              id="tab-${escapeHtml(city.slug)}"
-              data-city-slug="${escapeHtml(city.slug)}"
-              aria-selected="${isSelected}"
-              tabindex="${isSelected ? '0' : '-1'}"
-            >
-              <span>${escapeHtml(city.name)}</span>
-              <span class="city-tab-state">${escapeHtml(city.state)}</span>
-            </button>
-          `;
-        })
-        .join('');
-
-      if (cityTitleEl) cityTitleEl.textContent = `${selected.name}, ${selected.state}`;
-      if (citySourceEl) citySourceEl.textContent = `${selected.provider} // 3 newest`;
-
-      const reqCitySelect = document.getElementById('req-city');
-      if (reqCitySelect) {
-        const label = `${selected.name}, ${selected.state}`;
-        const match = [...reqCitySelect.options].find((o) => o.value === label);
-        if (match) reqCitySelect.value = label;
-      }
-
-      const cards = (selected.openings || []).slice(0, 3);
-      gridEl.setAttribute('aria-labelledby', `tab-${selected.slug}`);
-      gridEl.innerHTML = cards
-        .map((item) => {
-          const geoCls = item.geoIsInferred ? '' : 'is-exact';
-          const geoLabel = item.geoIsInferred ? 'ZIP Centroid · Inf' : 'Exact Parcel';
-          return `
-            <article class="futurist-card demo-card">
-              <div class="demo-card-head">
-                <span class="demo-score ${tierClass(item.scoreTier)}">${item.leadScore}/100 · ${escapeHtml(item.scoreTier)}</span>
-                <time class="demo-date" datetime="${escapeHtml(item.filingDate || '')}">${escapeHtml(formatDateShort(item.filingDate))}</time>
-              </div>
-              <div>
-                <h3 class="demo-venue">${escapeHtml(item.businessName)}</h3>
-                <p class="demo-address">${escapeHtml(item.address)} · ${escapeHtml(item.city)}, ${escapeHtml(item.state)}</p>
-              </div>
-              <div class="demo-tags">
-                <span class="signal-chip is-status">${escapeHtml(item.statusLabel)}</span>
-                <span class="signal-chip">${escapeHtml(item.licenseType)} · Inf</span>
-                <span class="signal-chip ${geoCls}">${escapeHtml(geoLabel)}</span>
-              </div>
-              <a class="demo-maps-link" href="${escapeHtml(item.mapsUrl)}" target="_blank" rel="noopener noreferrer">
-                Google Maps ↗
-              </a>
-            </article>
-          `;
-        })
-        .join('');
-    }
-
-    async function initWeeklyDemo() {
-      const embeddedEl = document.getElementById('weekly-demo-bootstrap');
-      let demoData = null;
-
-      if (embeddedEl?.textContent) {
-        try {
-          demoData = JSON.parse(embeddedEl.textContent);
-        } catch {
-          demoData = null;
-        }
-      }
-
-      let activeSlug = 'philadelphia';
-      if (demoData) renderCityDemo(demoData, activeSlug);
-
-      try {
-        const res = await fetch(DEMO_JSON_URL, { headers: { Accept: 'application/json' } });
-        if (res.ok) {
-          const fresh = await res.json();
-          if (fresh && Array.isArray(fresh.cities) && fresh.cities.length > 0) {
-            demoData = fresh;
-            renderCityDemo(demoData, activeSlug);
-          }
-        }
-      } catch {
-        // Keep embedded snapshot when opened offline
-      }
-
-      const tabsEl = document.getElementById('demo-city-tabs');
-      if (!tabsEl) return;
-
-      tabsEl.addEventListener('click', (e) => {
-        const tab = e.target.closest('[data-city-slug]');
-        if (!tab || !demoData) return;
-        activeSlug = tab.dataset.citySlug;
-        renderCityDemo(demoData, activeSlug);
-      });
-
-      tabsEl.addEventListener('keydown', (e) => {
-        if (!demoData || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
-        const tabs = [...tabsEl.querySelectorAll('[role="tab"]')];
-        const currentIdx = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
-        if (currentIdx < 0) return;
-
-        e.preventDefault();
-        let nextIdx = currentIdx;
-        if (e.key === 'ArrowRight') nextIdx = (currentIdx + 1) % tabs.length;
-        if (e.key === 'ArrowLeft') nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
-        if (e.key === 'Home') nextIdx = 0;
-        if (e.key === 'End') nextIdx = tabs.length - 1;
-
-        const nextSlug = tabs[nextIdx].dataset.citySlug;
-        activeSlug = nextSlug;
-        renderCityDemo(demoData, nextSlug);
-        document.getElementById(`tab-${nextSlug}`)?.focus();
-      });
-    }
-
-    function initSampleRequestForm() {
-      const form = document.getElementById('sample-request-form');
-      const statusEl = document.getElementById('sample-form-status');
-      if (!form || !statusEl) return;
-
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const cityEl = document.getElementById('req-city');
-        const categoryEl = document.getElementById('req-category');
-        const emailEl = document.getElementById('req-email');
-        const city = cityEl?.value?.trim() || '';
-        const category = categoryEl?.value?.trim() || '';
-        const email = emailEl?.value?.trim() || '';
-
-        if (!category) {
-          statusEl.classList.add('is-error');
-          statusEl.textContent = 'Enter what you supply to hospitality venues.';
-          categoryEl?.focus();
-          return;
-        }
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-          statusEl.classList.add('is-error');
-          statusEl.textContent = 'Enter a valid work email address.';
-          emailEl?.focus();
-          return;
-        }
-
-        statusEl.classList.remove('is-error');
-        const subject = `Sample Request — ${city} (${category})`;
-        const body = [
-          `City / Metro: ${city}`,
-          `Supplier Category: ${category}`,
-          `Work Email: ${email}`,
-        ].join('\n');
-
-        const mailtoUrl = `mailto:${SAMPLE_REQUEST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        statusEl.textContent = `Opening email client for ${city}...`;
-        window.location.href = mailtoUrl;
-      });
-    }
-
-    initMotionToggle();
-    initCoverflowCarousel();
-    initWeeklyDemo();
-    initSampleRequestForm();
-  </script>
+  <script type="module" src="./src/landing.js"></script>
 </body>
 </html>
