@@ -1,10 +1,11 @@
 /**
- * New Opening Radar — 3D Cylindrical Page-Turn Landing Controller.
+ * New Opening Radar — 3D Coverflow Curved Carousel Landing Controller.
  *
- * - Fluid 3D cylindrical page-turn presentation across 5 radar sectors (000°..288°),
- *   driven by mouse wheel, trackpad, touch swipe, edge arrows, dock controls, or keyboard.
- * - Zero fluorescent laser line; smooth spring-damped 3D perspective curvature with
- *   azimuth dial sync, inert focus isolation, and prefers-reduced-motion safety.
+ * - 5-slide 3D Coverflow curved carousel (`01 Signal` .. `05 Sample`) where the active
+ *   slide sits centered and previous/next slides visibly peek angled inward on both edges.
+ * - Supports clicking peeking side slides, desktop mouse drag, touch horizontal swipe,
+ *   mouse wheel / trackpad, side arrows, bottom dock controls, and keyboard arrows.
+ * - Uses inert focus isolation on non-active slides and respects prefers-reduced-motion.
  * - Loads weekly 7-day refreshed filings (`./assets/landing/weekly-demo.json`)
  *   showing 3 newest real filings per US metro across 9 supported cities.
  * - Zero links to the main app; only Google Maps per card and #request-sample form.
@@ -12,7 +13,7 @@
 
 const DEMO_JSON_URL = './assets/landing/weekly-demo.json';
 const SAMPLE_REQUEST_EMAIL = 'hello@newopeningradar.com';
-const FACE_COUNT = 5;
+const SLIDE_COUNT = 5;
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -51,14 +52,15 @@ function tierClass(tier) {
   return 'tier-monitor';
 }
 
-function modFace(n) {
-  return ((n % FACE_COUNT) + FACE_COUNT) % FACE_COUNT;
+function modSlide(n) {
+  return ((n % SLIDE_COUNT) + SLIDE_COUNT) % SLIDE_COUNT;
 }
 
-function initCylinderDeck() {
+function initCoverflowCarousel() {
   const stage = document.getElementById('cylinder-stage');
-  const faces = [...document.querySelectorAll('.cylinder-face')];
-  const sheets = faces.map((f) => f.querySelector('.face-sheet'));
+  const slides = [...document.querySelectorAll('.carousel-slide')];
+  const sheets = slides.map((s) => s.querySelector('.face-sheet'));
+  const peekBtns = slides.map((s) => s.querySelector('.peek-trigger'));
   const navLinks = [...document.querySelectorAll('.sector-link')];
   const dockTicks = [...document.querySelectorAll('.hud-tick')];
 
@@ -72,7 +74,7 @@ function initCylinderDeck() {
   const prevBtns = [document.getElementById('hud-prev'), document.getElementById('edge-prev')].filter(Boolean);
   const nextBtns = [document.getElementById('hud-next'), document.getElementById('edge-next')].filter(Boolean);
 
-  if (!stage || faces.length === 0) return;
+  if (!stage || slides.length === 0) return;
 
   const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -86,6 +88,9 @@ function initCylinderDeck() {
 
   function updateChrome(idx) {
     activeIdx = idx;
+    const prevIdx = modSlide(idx - 1);
+    const nextIdx = modSlide(idx + 1);
+
     navLinks.forEach((el) => {
       el.classList.toggle('is-active', Number(el.dataset.faceJump) === idx);
     });
@@ -96,66 +101,95 @@ function initCylinderDeck() {
       else el.removeAttribute('aria-current');
     });
     if (sectorCountEl) {
-      sectorCountEl.textContent = `0${idx + 1} / 0${FACE_COUNT}`;
+      sectorCountEl.textContent = `0${idx + 1} / 0${SLIDE_COUNT}`;
     }
     if (scaleFill) {
-      scaleFill.style.transform = `scaleX(${((idx + 1) / FACE_COUNT).toFixed(4)})`;
+      scaleFill.style.transform = `scaleX(${((idx + 1) / SLIDE_COUNT).toFixed(4)})`;
     }
 
-    faces.forEach((face, i) => {
+    slides.forEach((slide, i) => {
       const isAct = i === idx;
-      face.classList.toggle('is-active', isAct);
-      face.inert = !isAct;
+      const isPrev = i === prevIdx;
+      const isNext = i === nextIdx;
+      const isPeek = isPrev || isNext;
+
+      slide.classList.toggle('is-active', isAct);
+      slide.classList.toggle('is-peek', isPeek);
+      slide.classList.toggle('is-peek-prev', isPrev);
+      slide.classList.toggle('is-peek-next', isNext);
+
+      if (sheets[i]) sheets[i].inert = !isAct;
+      if (peekBtns[i]) peekBtns[i].tabIndex = isPeek ? 0 : -1;
     });
   }
 
-  function renderCylinder() {
+  function renderCoverflow() {
     const reduced = reducedMotionMq.matches;
     const vw = window.innerWidth;
     const isMobile = vw < 960;
-    const radiusX = isMobile ? vw * 0.94 : Math.min(vw * 0.86, 1080);
-    const radiusZ = isMobile ? vw * 0.5 : Math.min(vw * 0.56, 660);
-    const stepAngle = isMobile ? 56 : 62;
+    const desktopCardW = Math.min(920, vw * 0.74);
 
-    faces.forEach((face, i) => {
-      let d = ((i - currentTurn) % FACE_COUNT + FACE_COUNT) % FACE_COUNT;
-      if (d > FACE_COUNT / 2) d -= FACE_COUNT;
+    slides.forEach((slide, i) => {
+      let d = ((i - currentTurn) % SLIDE_COUNT + SLIDE_COUNT) % SLIDE_COUNT;
+      if (d > SLIDE_COUNT / 2) d -= SLIDE_COUNT;
       const absD = Math.abs(d);
       const sheet = sheets[i];
 
       if (reduced) {
         const visible = absD < 0.5;
-        face.style.visibility = visible ? 'visible' : 'hidden';
-        face.style.opacity = visible ? '1' : '0';
-        face.style.transform = 'none';
-        face.style.zIndex = visible ? '20' : '1';
+        slide.style.visibility = visible ? 'visible' : 'hidden';
+        slide.style.opacity = visible ? '1' : '0';
+        slide.style.transform = 'none';
+        slide.style.zIndex = visible ? '30' : '1';
         if (sheet) sheet.style.setProperty('--turn-glare', '0');
         return;
       }
 
-      if (absD > 1.32) {
-        face.style.visibility = 'hidden';
-        face.style.opacity = '0';
-        face.style.zIndex = '1';
+      if (absD > 2.05) {
+        slide.style.visibility = 'hidden';
+        slide.style.opacity = '0';
+        slide.style.zIndex = '1';
         return;
       }
 
-      const angleDeg = d * stepAngle;
-      const rad = (angleDeg * Math.PI) / 180;
-      const tx = Math.sin(rad) * radiusX;
-      const tz = (Math.cos(rad) - 1) * radiusZ;
-      const scale = 1 - absD * (isMobile ? 0.06 : 0.085);
-      const opacity = Math.max(0, 1 - Math.pow(absD, 1.35) * 0.88);
-      const glare = Math.min(1, absD * 1.1);
+      let tx;
+      let tz;
+      let angleDeg;
+      let scale;
+      let opacity;
 
-      face.style.visibility = 'visible';
-      face.style.opacity = opacity.toFixed(3);
-      face.style.zIndex = String(Math.round(20 - absD * 10));
-      face.style.transform = `translate3d(${tx.toFixed(1)}px, 0px, ${tz.toFixed(1)}px) rotateY(${angleDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+      if (isMobile) {
+        tx = d * (vw * 0.9);
+        tz = -absD * 85;
+        angleDeg = -d * 16;
+        scale = Math.max(0.8, 1 - absD * 0.095);
+        opacity = absD <= 1.25 ? Math.max(0, 1 - absD * 0.45) : 0;
+      } else {
+        // Curved 3D Coverflow: center slide front, neighbors visibly peeking angled inward
+        const sign = d < 0 ? -1 : 1;
+        const offset1 = desktopCardW * 0.68;
+        const offset2 = desktopCardW * 1.06;
+        tx = absD <= 1
+          ? d * offset1
+          : sign * (offset1 + (absD - 1) * (offset2 - offset1));
+        tz = -absD * 195;
+        angleDeg = -Math.max(-44, Math.min(44, d * 26));
+        scale = Math.max(0.68, 1 - absD * 0.15);
+        opacity = absD <= 1
+          ? 1 - absD * 0.34
+          : Math.max(0, 0.66 - (absD - 1) * 0.62);
+      }
+
+      const persp = isMobile ? 1100 : 1450;
+      const glare = Math.min(1, absD * 0.9);
+      slide.style.visibility = opacity > 0.02 ? 'visible' : 'hidden';
+      slide.style.opacity = opacity.toFixed(3);
+      slide.style.zIndex = String(Math.round(30 - absD * 12));
+      slide.style.transform = `perspective(${persp}px) translate3d(${tx.toFixed(1)}px, 0px, ${tz.toFixed(1)}px) rotateY(${angleDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
       if (sheet) sheet.style.setProperty('--turn-glare', glare.toFixed(3));
     });
 
-    // Smoothly rotate azimuth dial & concentric backdrop with cylinder angle
+    // Sync subtle rotating azimuth dial & concentric backdrop with carousel angle
     const deg = (((currentTurn * 72) % 360) + 360) % 360;
     const degLabel = `${String(Math.round(deg) % 360).padStart(3, '0')}°`;
     if (azimuthReadout) azimuthReadout.textContent = degLabel;
@@ -175,7 +209,7 @@ function initCylinderDeck() {
       if (reducedMotionMq.matches) {
         currentTurn = targetTurn;
       } else {
-        const alpha = 1 - Math.exp(-9.4 * dt);
+        const alpha = 1 - Math.exp(-9.6 * dt);
         currentTurn += (targetTurn - currentTurn) * alpha;
         if (Math.abs(targetTurn - currentTurn) < 0.0008) {
           currentTurn = targetTurn;
@@ -183,7 +217,7 @@ function initCylinderDeck() {
       }
     }
 
-    renderCylinder();
+    renderCoverflow();
 
     if (isDragging || currentTurn !== targetTurn) {
       rafId = window.requestAnimationFrame(tick);
@@ -201,31 +235,33 @@ function initCylinderDeck() {
   }
 
   function turnBy(delta) {
+    stage.scrollLeft = 0;
     targetTurn = Math.round(targetTurn) + delta;
-    updateChrome(modFace(targetTurn));
+    updateChrome(modSlide(targetTurn));
     startLoop();
   }
 
-  function jumpToFace(destIdx) {
-    const normalizedDest = modFace(destIdx);
+  function jumpToSlide(destIdx) {
+    stage.scrollLeft = 0;
+    const normalizedDest = modSlide(destIdx);
     const currentBase = Math.round(targetTurn);
-    const curIdx = modFace(currentBase);
+    const curIdx = modSlide(currentBase);
     let delta = normalizedDest - curIdx;
-    if (delta > FACE_COUNT / 2) delta -= FACE_COUNT;
-    if (delta < -FACE_COUNT / 2) delta += FACE_COUNT;
+    if (delta > SLIDE_COUNT / 2) delta -= SLIDE_COUNT;
+    if (delta < -SLIDE_COUNT / 2) delta += SLIDE_COUNT;
     targetTurn = currentBase + delta;
     updateChrome(normalizedDest);
     startLoop();
   }
 
-  // Click navigation (header links, CTAs, bottom dock ticks)
+  // Click navigation (header links, CTAs, peeking side slides, bottom dock ticks)
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-face-jump]');
     if (!trigger) return;
     const idx = Number(trigger.dataset.faceJump);
     if (!Number.isFinite(idx)) return;
     e.preventDefault();
-    jumpToFace(idx);
+    jumpToSlide(idx);
   });
 
   prevBtns.forEach((btn) => btn.addEventListener('click', () => turnBy(-1)));
@@ -245,7 +281,7 @@ function initCylinderDeck() {
     }
   });
 
-  // Mouse wheel / trackpad gesture -> fluid cylindrical page turn
+  // Mouse wheel / trackpad gesture -> fluid Coverflow carousel turn
   stage.addEventListener(
     'wheel',
     (e) => {
@@ -254,7 +290,6 @@ function initCylinderDeck() {
       const absY = Math.abs(e.deltaY);
       const dominant = absX > absY ? e.deltaX : e.deltaY;
 
-      // If active sheet can still scroll vertically inside itself, honor internal scroll first
       if (absY >= absX && sheet && sheet.scrollHeight > sheet.clientHeight + 4) {
         const atTop = sheet.scrollTop <= 1;
         const atBottom = sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 2;
@@ -268,16 +303,64 @@ function initCylinderDeck() {
 
       const now = performance.now();
       if (now < wheelLockUntil) return;
-      wheelLockUntil = now + 520;
+      wheelLockUntil = now + 500;
       turnBy(dominant > 0 ? 1 : -1);
     },
     { passive: false }
   );
 
-  // Touch horizontal swipe -> live fluid cylinder drag & magnetic snap
+  // Desktop mouse drag-to-spin on the carousel stage
+  let mouseDown = false;
+  let mouseStartX = 0;
+  let mouseStartTurn = 0;
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (e.target.closest('button, a, input, select, textarea, label, [role="tab"]')) return;
+    mouseDown = true;
+    mouseStartX = e.clientX;
+    mouseStartTurn = currentTurn;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!mouseDown) return;
+    const dx = e.clientX - mouseStartX;
+    if (!isDragging && Math.abs(dx) > 8) {
+      isDragging = true;
+      stage.classList.add('is-dragging');
+    }
+    if (isDragging) {
+      currentTurn = mouseStartTurn - dx / Math.max(360, window.innerWidth * 0.55);
+      startLoop();
+    }
+  });
+
+  function finishMouseDrag(endX) {
+    if (!mouseDown) return;
+    mouseDown = false;
+    if (!isDragging) return;
+    isDragging = false;
+    stage.classList.remove('is-dragging');
+    const dx = endX - mouseStartX;
+    const threshold = 70;
+    if (dx < -threshold) {
+      targetTurn = Math.round(mouseStartTurn) + 1;
+    } else if (dx > threshold) {
+      targetTurn = Math.round(mouseStartTurn) - 1;
+    } else {
+      targetTurn = Math.round(mouseStartTurn);
+    }
+    updateChrome(modSlide(targetTurn));
+    startLoop();
+  }
+
+  window.addEventListener('pointerup', (e) => finishMouseDrag(e.clientX));
+  window.addEventListener('pointercancel', (e) => finishMouseDrag(e.clientX));
+
+  // Touch horizontal swipe -> live Coverflow drag & magnetic snap
   let touchStartX = 0;
   let touchStartY = 0;
-  let touchAxis = null; // 'x' | 'y' | null
+  let touchAxis = null;
   let dragStartTurn = 0;
 
   stage.addEventListener(
@@ -306,7 +389,7 @@ function initCylinderDeck() {
       if (touchAxis === 'x') {
         e.preventDefault();
         isDragging = true;
-        currentTurn = dragStartTurn - dx / Math.max(260, window.innerWidth * 0.85);
+        currentTurn = dragStartTurn - dx / Math.max(260, window.innerWidth * 0.82);
         startLoop();
       }
     },
@@ -317,7 +400,7 @@ function initCylinderDeck() {
     if (!isDragging) return;
     isDragging = false;
     const dx = endX - touchStartX;
-    const threshold = Math.min(72, window.innerWidth * 0.16);
+    const threshold = Math.min(68, window.innerWidth * 0.16);
     if (dx < -threshold) {
       targetTurn = Math.round(dragStartTurn) + 1;
     } else if (dx > threshold) {
@@ -325,7 +408,7 @@ function initCylinderDeck() {
     } else {
       targetTurn = Math.round(dragStartTurn);
     }
-    updateChrome(modFace(targetTurn));
+    updateChrome(modSlide(targetTurn));
     startLoop();
   }
 
@@ -348,21 +431,21 @@ function initCylinderDeck() {
     { passive: true }
   );
 
-  window.addEventListener('resize', () => renderCylinder(), { passive: true });
-  reducedMotionMq.addEventListener('change', () => renderCylinder());
+  window.addEventListener('resize', () => renderCoverflow(), { passive: true });
+  reducedMotionMq.addEventListener('change', () => renderCoverflow());
 
   // Direct hash cold-start (#live-demo, #scoring, #timeline, #request-sample)
   if (window.location.hash) {
     const id = window.location.hash.slice(1);
-    const idx = faces.findIndex((f) => f.id === id || (id === 'governance' && f.id === 'timeline'));
+    const idx = slides.findIndex((s) => s.id === id || (id === 'governance' && s.id === 'timeline'));
     if (idx > 0) {
       currentTurn = idx;
       targetTurn = idx;
     }
   }
 
-  updateChrome(modFace(targetTurn));
-  renderCylinder();
+  updateChrome(modSlide(targetTurn));
+  renderCoverflow();
 }
 
 function renderCityDemo(demoData, activeSlug) {
@@ -540,6 +623,6 @@ function initSampleRequestForm() {
   });
 }
 
-initCylinderDeck();
+initCoverflowCarousel();
 initWeeklyDemo();
 initSampleRequestForm();

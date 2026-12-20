@@ -39,12 +39,12 @@
         <span class="brand-name">NEW OPENING <em>RADAR</em></span>
       </a>
 
-      <nav class="sector-nav" aria-label="Cylinder pages">
-        <a href="#top" data-face-jump="0" class="sector-link is-active"><span>000°</span> Signal</a>
-        <a href="#live-demo" data-face-jump="1" class="sector-link"><span>072°</span> Demo</a>
-        <a href="#scoring" data-face-jump="2" class="sector-link"><span>144°</span> Heatmap</a>
-        <a href="#timeline" data-face-jump="3" class="sector-link"><span>216°</span> Stages</a>
-        <a href="#request-sample" data-face-jump="4" class="sector-link"><span>288°</span> Sample</a>
+      <nav class="sector-nav" aria-label="Carousel slides">
+        <a href="#top" data-face-jump="0" class="sector-link is-active"><span>01</span> Signal</a>
+        <a href="#live-demo" data-face-jump="1" class="sector-link"><span>02</span> Demo</a>
+        <a href="#scoring" data-face-jump="2" class="sector-link"><span>03</span> Heatmap</a>
+        <a href="#timeline" data-face-jump="3" class="sector-link"><span>04</span> Stages</a>
+        <a href="#request-sample" data-face-jump="4" class="sector-link"><span>05</span> Sample</a>
       </nav>
 
       <div class="header-right">
@@ -59,318 +59,343 @@
     </div>
   </header>
 
-  <!-- 3D Cylindrical Page-Turn Stage -->
-  <main id="cylinder-stage" class="cylinder-stage" aria-label="New Opening Radar interactive presentation">
-    <!-- Subtle Rotating Concentric Radar Scope Backdrop (No Fluorescent Line) -->
+  <!-- 3D Coverflow Curved Carousel Stage -->
+  <main id="cylinder-stage" class="carousel-stage" role="region" aria-roledescription="carousel" aria-label="New Opening Radar highlights">
+    <!-- Subtle Rotating Radar Backdrop -->
     <div class="radar-backdrop" aria-hidden="true">
       <div id="radar-backdrop-sweep" class="radar-backdrop-sweep"></div>
     </div>
 
-    <!-- Desktop Side Edge Page-Turn Controls -->
-    <button type="button" id="edge-prev" class="edge-turn-btn edge-prev" aria-label="Turn cylinder to previous page">
+    <!-- Desktop Side Edge Carousel Arrows -->
+    <button type="button" id="edge-prev" class="edge-turn-btn edge-prev" aria-label="Previous slide">
       <span aria-hidden="true">‹</span>
     </button>
-    <button type="button" id="edge-next" class="edge-turn-btn edge-next" aria-label="Turn cylinder to next page">
+    <button type="button" id="edge-next" class="edge-turn-btn edge-next" aria-label="Next slide">
       <span aria-hidden="true">›</span>
     </button>
 
-    <!-- 3D Cylinder Drum containing 5 Curved-Turn Faces -->
-    <div id="cylinder-drum" class="cylinder-drum">
+    <!-- 3D Coverflow Track with 5 Curved Carousel Slides -->
+    <div id="cylinder-drum" class="carousel-drum">
 
-      <!-- FACE 01 (000°) — SIGNAL / HERO -->
-      <section class="cylinder-face is-active" id="top" data-face="0" data-deg="000" aria-label="Signal overview">
-        <div class="face-sheet">
-          <div class="face-inner hero-grid">
-            <div class="hero-copy">
-              <div class="eyebrow">000° · US Hospitality Signals</div>
-              <h1>See what’s<br />opening.<br /><span class="accent">Before everyone.</span></h1>
-              <p class="sector-hook">
-                Spot new restaurants and bars from public liquor and permit filings 30–120 days before opening night—before they lock in suppliers.
-              </p>
+      <!-- SLIDE 01 (000°) — SIGNAL / HERO -->
+      <section class="carousel-slide is-active" id="top" data-face="0" data-deg="000" role="group" aria-roledescription="slide" aria-label="1 of 5: Signal overview">
+        <div class="slide-frame">
+          <button type="button" class="peek-trigger" data-face-jump="0" aria-label="Focus slide 1: Signal overview" tabindex="-1">
+            <span class="peek-label">01 · Signal</span>
+          </button>
+          <div class="face-sheet">
+            <div class="face-inner hero-grid">
+              <div class="hero-copy">
+                <div class="eyebrow">01 / 05 · US Hospitality Signals</div>
+                <h1>See what’s<br />opening.<br /><span class="accent">Before everyone.</span></h1>
+                <p class="sector-hook">
+                  Spot new restaurants and bars from public liquor and permit filings 30–120 days before opening night—before they lock in suppliers.
+                </p>
 
-              <ul class="key-pills" aria-label="Key highlights">
-                <li><strong>9</strong> US Metros</li>
-                <li><strong>30–120d</strong> Early</li>
-                <li><strong>7-Day</strong> Refresh</li>
-                <li><strong>0–100</strong> Score</li>
-              </ul>
+                <ul class="key-pills" aria-label="Key highlights">
+                  <li><strong>9</strong> US Metros</li>
+                  <li><strong>30–120d</strong> Early</li>
+                  <li><strong>7-Day</strong> Refresh</li>
+                  <li><strong>0–100</strong> Score</li>
+                </ul>
 
-              <div class="hero-actions">
-                <a class="btn btn-primary" href="#request-sample" data-face-jump="4">Request a sample for your city <span aria-hidden="true">→</span></a>
-                <a class="btn btn-ghost" href="#live-demo" data-face-jump="1">Explore 3 live filings <span aria-hidden="true">→</span></a>
-              </div>
-
-              <div class="turn-hint" aria-hidden="true">
-                <span class="turn-hint-dot"></span>
-                <span>Scroll, swipe, or turn cylinder pages ← →</span>
-              </div>
-            </div>
-
-            <div class="hero-visual">
-              <div class="visual-frame">
-                <picture>
-                  <source srcset="./assets/landing/hospitality-buildout.webp" type="image/webp" />
-                  <img
-                    src="./assets/landing/hospitality-buildout.jpg"
-                    alt="Restaurant and cocktail bar buildout prior to opening"
-                    width="1400"
-                    height="787"
-                    fetchpriority="high"
-                    decoding="async"
-                  />
-                </picture>
-                <div class="visual-scrim" aria-hidden="true"></div>
-                <div class="reticle-ring" aria-hidden="true">
-                  <div id="hero-reticle-beam" class="reticle-beam"></div>
-                  <span class="reticle-core"></span>
+                <div class="hero-actions">
+                  <a class="btn btn-primary" href="#request-sample" data-face-jump="4">Request a sample for your city <span aria-hidden="true">→</span></a>
+                  <a class="btn btn-ghost" href="#live-demo" data-face-jump="1">Explore 3 live filings <span aria-hidden="true">→</span></a>
                 </div>
-                <div class="visual-hud-top">
-                  <span class="hud-pill"><i class="hud-dot" aria-hidden="true"></i> PUBLIC FILINGS</span>
-                  <span class="hud-pill is-lime">REFRESHED EVERY 7 DAYS</span>
-                </div>
-                <div class="visual-hud-bottom">
-                  <span>PourWire API · Philadelphia L&amp;I</span>
-                  <span>NY · PA · CA · TX · FL · AZ · IL</span>
+
+                <div class="turn-hint" aria-hidden="true">
+                  <span class="turn-hint-dot"></span>
+                  <span>Drag, scroll, click side slides, or use ← →</span>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- FACE 02 (072°) — LIVE 3-CARD DEMO PER CITY -->
-      <section class="cylinder-face" id="live-demo" data-face="1" data-deg="072" aria-label="Weekly live demo" inert>
-        <div class="face-sheet">
-          <div class="face-inner demo-layout">
-            <div class="panel-head-row">
-              <div>
-                <div class="eyebrow">072° · Live Concept Demo</div>
-                <h2><span class="accent">3 newest filings</span> per city.</h2>
-                <p class="sector-hook">Pick a metro to inspect real public applications—complete with score, inferred license class, stage, and map pin.</p>
-              </div>
-              <div class="cadence-cluster">
-                <span class="hud-pill is-lime"><i class="hud-dot" aria-hidden="true"></i> Refreshed every 7 days</span>
-                <span id="demo-refresh-countdown" class="mono-meta">Next refresh in 7d</span>
-                <span id="demo-updated-meta" class="mono-meta"></span>
-              </div>
-            </div>
-
-            <div id="demo-city-tabs" class="city-tabs" role="tablist" aria-label="Select US metro"></div>
-
-            <div class="demo-subbar">
-              <strong id="demo-city-title">Philadelphia, PA</strong>
-              <span id="demo-city-source" class="mono-meta"></span>
-            </div>
-
-            <div id="demo-openings-grid" class="demo-grid" role="tabpanel" aria-live="polite"></div>
-
-            <div class="demo-cta-bar">
-              <div class="demo-cta-copy">
-                <strong>Want more than 3 venues in your territory?</strong>
-                <span>Public administrative filings — not confirmed openings.</span>
-              </div>
-              <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">Request your city sample <span aria-hidden="true">→</span></a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- FACE 03 (144°) — GEOSPATIAL HEATMAP & 0-100 SCORING -->
-      <section class="cylinder-face" id="scoring" data-face="2" data-deg="144" aria-label="Heatmap and deterministic scoring" inert>
-        <div class="face-sheet">
-          <div class="face-inner scoring-grid">
-            <div class="heatmap-showcase">
-              <div class="visual-frame heatmap-frame">
-                <picture>
-                  <source srcset="./assets/landing/metro-heatmap.webp" type="image/webp" />
-                  <img
-                    src="./assets/landing/metro-heatmap.jpg"
-                    alt="Geospatial dark-mode heatmap showing hospitality filing clusters across city corridors"
-                    width="1344"
-                    height="756"
-                    decoding="async"
-                  />
-                </picture>
-                <div class="visual-hud-top">
-                  <span class="hud-pill is-lime">GEOSPATIAL HEATMAP</span>
-                  <span class="hud-pill">CORRIDOR DENSITY</span>
-                </div>
-                <div class="visual-hud-bottom">
-                  <span>Exact Parcel · Philadelphia L&amp;I</span>
-                  <span>ZIP Centroid (Inf) · PourWire</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="scoring-col">
-              <div>
-                <div class="eyebrow">144° · Signal Scoring</div>
-                <h2>Transparent <span class="accent">0–100</span> score.</h2>
-                <p class="sector-hook">Every filing is ranked from verifiable public attributes—so your reps prioritize fresh buildouts over stale paperwork.</p>
-              </div>
-
-              <div class="factor-list">
-                <div class="factor-row">
-                  <div class="factor-top">
-                    <span class="factor-name"><strong>01</strong> Filing Recency</span>
-                    <span class="factor-pts">+28</span>
+              <div class="hero-visual">
+                <div class="visual-frame">
+                  <picture>
+                    <source srcset="./assets/landing/hospitality-buildout.webp" type="image/webp" />
+                    <img
+                      src="./assets/landing/hospitality-buildout.jpg"
+                      alt="Restaurant and cocktail bar buildout prior to opening"
+                      width="1400"
+                      height="787"
+                      fetchpriority="high"
+                      decoding="async"
+                    />
+                  </picture>
+                  <div class="visual-scrim" aria-hidden="true"></div>
+                  <div class="reticle-ring" aria-hidden="true">
+                    <div id="hero-reticle-beam" class="reticle-beam"></div>
+                    <span class="reticle-core"></span>
                   </div>
-                  <div class="factor-bar"><span style="width: 72%"></span></div>
-                  <span class="factor-key">7–14 day filings prioritized</span>
-                </div>
-
-                <div class="factor-row">
-                  <div class="factor-top">
-                    <span class="factor-name"><strong>02</strong> License &amp; Stage</span>
-                    <span class="factor-pts">+42</span>
+                  <div class="visual-hud-top">
+                    <span class="hud-pill"><i class="hud-dot" aria-hidden="true"></i> PUBLIC FILINGS</span>
+                    <span class="hud-pill is-lime">REFRESHED EVERY 7 DAYS</span>
                   </div>
-                  <div class="factor-bar"><span style="width: 100%"></span></div>
-                  <span class="factor-key">Full Liquor · 30+ Seats · Pending / Buildout</span>
-                </div>
-
-                <div class="factor-row">
-                  <div class="factor-top">
-                    <span class="factor-name"><strong>03</strong> Corroboration</span>
-                    <span class="factor-pts">+30</span>
+                  <div class="visual-hud-bottom">
+                    <span>PourWire API · Philadelphia L&amp;I</span>
+                    <span>NY · PA · CA · TX · FL · AZ · IL</span>
                   </div>
-                  <div class="factor-bar"><span style="width: 78%"></span></div>
-                  <span class="factor-key">Multi-filing match · DBA · Exact address</span>
                 </div>
-              </div>
-
-              <div class="sector-cta-row">
-                <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">See scored sample for your city <span aria-hidden="true">→</span></a>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- FACE 04 (216°) — PIPELINE STAGES & GOVERNANCE -->
-      <section class="cylinder-face" id="timeline" data-face="3" data-deg="216" aria-label="Filing stages and governance" inert>
-        <div class="face-sheet">
-          <div class="face-inner stages-layout">
-            <div class="panel-head-row">
-              <div>
-                <div class="eyebrow">216° · Lifecycle &amp; Governance</div>
-                <h2>Pending <span class="accent">→</span> Buildout <span class="accent">→</span> Issued.</h2>
-                <p class="sector-hook">Know where every record sits in municipal review—with strict separation between observed public data and labeled inferences.</p>
-              </div>
-              <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">Get a verified city sample <span aria-hidden="true">→</span></a>
-            </div>
-
-            <div class="stage-rail">
-              <article class="stage-node node-pending">
-                <div class="stage-node-head">
-                  <span class="stage-num">01</span>
-                  <span class="stage-pill stage-pending"><i class="stage-dot" aria-hidden="true"></i> Pending</span>
+      <!-- SLIDE 02 (072°) — LIVE 3-CARD DEMO PER CITY -->
+      <section class="carousel-slide" id="live-demo" data-face="1" data-deg="072" role="group" aria-roledescription="slide" aria-label="2 of 5: Live 3-card demo">
+        <div class="slide-frame">
+          <button type="button" class="peek-trigger" data-face-jump="1" aria-label="Focus slide 2: Live 3-card demo" tabindex="-1">
+            <span class="peek-label">02 · Live Demo</span>
+          </button>
+          <div class="face-sheet" inert>
+            <div class="face-inner demo-layout">
+              <div class="panel-head-row">
+                <div>
+                  <div class="eyebrow">02 / 05 · Live Concept Demo</div>
+                  <h2><span class="accent">3 newest filings</span> per city.</h2>
+                  <p class="sector-hook">Pick a metro to inspect real public applications—complete with score, inferred license class, stage, and map pin.</p>
                 </div>
-                <h3>Application Filed</h3>
-                <span class="stage-key">Earliest license signal—start research before competitors notice.</span>
-              </article>
-
-              <article class="stage-node node-buildout">
-                <div class="stage-node-head">
-                  <span class="stage-num">02</span>
-                  <span class="stage-pill stage-buildout"><i class="stage-dot" aria-hidden="true"></i> Buildout</span>
+                <div class="cadence-cluster">
+                  <span class="hud-pill is-lime"><i class="hud-dot" aria-hidden="true"></i> Refreshed every 7 days</span>
+                  <span id="demo-refresh-countdown" class="mono-meta">Next refresh in 7d</span>
+                  <span id="demo-updated-meta" class="mono-meta"></span>
                 </div>
-                <h3>Active Permits</h3>
-                <span class="stage-key">Site work underway—prime window for vendor outreach.</span>
-              </article>
+              </div>
 
-              <article class="stage-node node-issued">
-                <div class="stage-node-head">
-                  <span class="stage-num">03</span>
-                  <span class="stage-pill stage-issued"><i class="stage-dot" aria-hidden="true"></i> Issued</span>
+              <div id="demo-city-tabs" class="city-tabs" role="tablist" aria-label="Select US metro"></div>
+
+              <div class="demo-subbar">
+                <strong id="demo-city-title">Philadelphia, PA</strong>
+                <span id="demo-city-source" class="mono-meta"></span>
+              </div>
+
+              <div id="demo-openings-grid" class="demo-grid" role="tabpanel" aria-live="polite"></div>
+
+              <div class="demo-cta-bar">
+                <div class="demo-cta-copy">
+                  <strong>Want more than 3 venues in your territory?</strong>
+                  <span>Public administrative filings — not confirmed openings.</span>
                 </div>
-                <h3>License Active</h3>
-                <span class="stage-key">Near-term opening window—confirm status on site.</span>
-              </article>
-            </div>
-
-            <div id="governance" class="gov-strip" role="region" aria-label="Data governance">
-              <div class="gov-pill-card">
-                <span class="gov-tag">OBSERVED</span>
-                <strong>Public Registries</strong>
-                <span>PourWire (CC BY 4.0) · Philadelphia L&amp;I</span>
-              </div>
-              <div class="gov-pill-card">
-                <span class="gov-tag">LABELED</span>
-                <strong>Inferred Fields</strong>
-                <span>Scores, license classes &amp; ZIP centroids marked</span>
-              </div>
-              <div class="gov-pill-card">
-                <span class="gov-tag is-lime">RULE</span>
-                <strong>Filings ≠ Openings</strong>
-                <span>Verify site status independently</span>
+                <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">Request your city sample <span aria-hidden="true">→</span></a>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- FACE 05 (288°) — REQUEST SAMPLE CTA -->
-      <section class="cylinder-face" id="request-sample" data-face="4" data-deg="288" aria-label="Request a sample for your city" inert>
-        <div class="face-sheet">
-          <div class="face-inner sample-grid">
-            <div class="sample-left">
-              <div>
-                <div class="eyebrow">288° · Concept Test</div>
-                <h2>Request a <span class="accent">sample</span><br />for your city.</h2>
-                <p class="sector-hook">Tell us your US metro and what you supply—we’ll send a curated weekly snapshot of recent public filings for your market.</p>
+      <!-- SLIDE 03 (144°) — GEOSPATIAL HEATMAP & 0-100 SCORING -->
+      <section class="carousel-slide" id="scoring" data-face="2" data-deg="144" role="group" aria-roledescription="slide" aria-label="3 of 5: Geospatial heatmap and scoring">
+        <div class="slide-frame">
+          <button type="button" class="peek-trigger" data-face-jump="2" aria-label="Focus slide 3: Heatmap and scoring" tabindex="-1">
+            <span class="peek-label">03 · Heatmap</span>
+          </button>
+          <div class="face-sheet" inert>
+            <div class="face-inner scoring-grid">
+              <div class="heatmap-showcase">
+                <div class="visual-frame heatmap-frame">
+                  <picture>
+                    <source srcset="./assets/landing/metro-heatmap.webp" type="image/webp" />
+                    <img
+                      src="./assets/landing/metro-heatmap.jpg"
+                      alt="Geospatial dark-mode heatmap showing hospitality filing clusters across city corridors"
+                      width="1344"
+                      height="756"
+                      decoding="async"
+                    />
+                  </picture>
+                  <div class="visual-hud-top">
+                    <span class="hud-pill is-lime">GEOSPATIAL HEATMAP</span>
+                    <span class="hud-pill">CORRIDOR DENSITY</span>
+                  </div>
+                  <div class="visual-hud-bottom">
+                    <span>Exact Parcel · Philadelphia L&amp;I</span>
+                    <span>ZIP Centroid (Inf) · PourWire</span>
+                  </div>
+                </div>
               </div>
 
-              <div class="sample-thumb">
-                <picture>
-                  <source srcset="./assets/landing/bar-craft-prep.webp" type="image/webp" />
-                  <img
-                    src="./assets/landing/bar-craft-prep.jpg"
-                    alt="Hospitality bar counter prepared ahead of opening"
-                    width="1000"
-                    height="750"
-                    decoding="async"
-                  />
-                </picture>
-                <span class="sample-thumb-badge">WEEKLY SNAPSHOT · 9 US METROS</span>
+              <div class="scoring-col">
+                <div>
+                  <div class="eyebrow">03 / 05 · Signal Scoring</div>
+                  <h2>Transparent <span class="accent">0–100</span> score.</h2>
+                  <p class="sector-hook">Every filing is ranked from verifiable public attributes—so your reps prioritize fresh buildouts over stale paperwork.</p>
+                </div>
+
+                <div class="factor-list">
+                  <div class="factor-row">
+                    <div class="factor-top">
+                      <span class="factor-name"><strong>01</strong> Filing Recency</span>
+                      <span class="factor-pts">+28</span>
+                    </div>
+                    <div class="factor-bar"><span style="width: 72%"></span></div>
+                    <span class="factor-key">7–14 day filings prioritized</span>
+                  </div>
+
+                  <div class="factor-row">
+                    <div class="factor-top">
+                      <span class="factor-name"><strong>02</strong> License &amp; Stage</span>
+                      <span class="factor-pts">+42</span>
+                    </div>
+                    <div class="factor-bar"><span style="width: 100%"></span></div>
+                    <span class="factor-key">Full Liquor · 30+ Seats · Pending / Buildout</span>
+                  </div>
+
+                  <div class="factor-row">
+                    <div class="factor-top">
+                      <span class="factor-name"><strong>03</strong> Corroboration</span>
+                      <span class="factor-pts">+30</span>
+                    </div>
+                    <div class="factor-bar"><span style="width: 78%"></span></div>
+                    <span class="factor-key">Multi-filing match · DBA · Exact address</span>
+                  </div>
+                </div>
+
+                <div class="sector-cta-row">
+                  <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">See scored sample for your city <span aria-hidden="true">→</span></a>
+                </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <div class="sample-right">
-              <form id="sample-request-form" class="sample-form" novalidate>
-                <div class="form-field">
-                  <label for="req-city">City / Metro</label>
-                  <select id="req-city" name="city" required>
-                    <option value="Philadelphia, PA">Philadelphia, PA</option>
-                    <option value="New York City, NY">New York City, NY</option>
-                    <option value="Los Angeles, CA">Los Angeles, CA</option>
-                    <option value="Houston, TX">Houston, TX</option>
-                    <option value="Dallas–Fort Worth, TX">Dallas–Fort Worth, TX</option>
-                    <option value="Austin, TX">Austin, TX</option>
-                    <option value="Miami–Fort Lauderdale, FL">Miami–Fort Lauderdale, FL</option>
-                    <option value="Phoenix, AZ">Phoenix, AZ</option>
-                    <option value="Chicago Suburbs, IL">Chicago Suburbs, IL</option>
-                    <option value="Other US Metro">Other US Metro</option>
-                  </select>
+      <!-- SLIDE 04 (216°) — PIPELINE STAGES & GOVERNANCE -->
+      <section class="carousel-slide" id="timeline" data-face="3" data-deg="216" role="group" aria-roledescription="slide" aria-label="4 of 5: Filing stages and governance">
+        <div class="slide-frame">
+          <button type="button" class="peek-trigger" data-face-jump="3" aria-label="Focus slide 4: Filing stages and governance" tabindex="-1">
+            <span class="peek-label">04 · Stages</span>
+          </button>
+          <div class="face-sheet" inert>
+            <div class="face-inner stages-layout">
+              <div class="panel-head-row">
+                <div>
+                  <div class="eyebrow">04 / 05 · Lifecycle &amp; Governance</div>
+                  <h2>Pending <span class="accent">→</span> Buildout <span class="accent">→</span> Issued.</h2>
+                  <p class="sector-hook">Know where every record sits in municipal review—with strict separation between observed public data and labeled inferences.</p>
+                </div>
+                <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">Get a verified city sample <span aria-hidden="true">→</span></a>
+              </div>
+
+              <div class="stage-rail">
+                <article class="stage-node node-pending">
+                  <div class="stage-node-head">
+                    <span class="stage-num">01</span>
+                    <span class="stage-pill stage-pending"><i class="stage-dot" aria-hidden="true"></i> Pending</span>
+                  </div>
+                  <h3>Application Filed</h3>
+                  <span class="stage-key">Earliest license signal—start research before competitors notice.</span>
+                </article>
+
+                <article class="stage-node node-buildout">
+                  <div class="stage-node-head">
+                    <span class="stage-num">02</span>
+                    <span class="stage-pill stage-buildout"><i class="stage-dot" aria-hidden="true"></i> Buildout</span>
+                  </div>
+                  <h3>Active Permits</h3>
+                  <span class="stage-key">Site work underway—prime window for vendor outreach.</span>
+                </article>
+
+                <article class="stage-node node-issued">
+                  <div class="stage-node-head">
+                    <span class="stage-num">03</span>
+                    <span class="stage-pill stage-issued"><i class="stage-dot" aria-hidden="true"></i> Issued</span>
+                  </div>
+                  <h3>License Active</h3>
+                  <span class="stage-key">Near-term opening window—confirm status on site.</span>
+                </article>
+              </div>
+
+              <div id="governance" class="gov-strip" role="region" aria-label="Data governance">
+                <div class="gov-pill-card">
+                  <span class="gov-tag">OBSERVED</span>
+                  <strong>Public Registries</strong>
+                  <span>PourWire (CC BY 4.0) · Philadelphia L&amp;I</span>
+                </div>
+                <div class="gov-pill-card">
+                  <span class="gov-tag">LABELED</span>
+                  <strong>Inferred Fields</strong>
+                  <span>Scores, license classes &amp; ZIP centroids marked</span>
+                </div>
+                <div class="gov-pill-card">
+                  <span class="gov-tag is-lime">RULE</span>
+                  <strong>Filings ≠ Openings</strong>
+                  <span>Verify site status independently</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 05 (288°) — REQUEST SAMPLE CTA -->
+      <section class="carousel-slide" id="request-sample" data-face="4" data-deg="288" role="group" aria-roledescription="slide" aria-label="5 of 5: Request a sample">
+        <div class="slide-frame">
+          <button type="button" class="peek-trigger" data-face-jump="4" aria-label="Focus slide 5: Request a sample" tabindex="-1">
+            <span class="peek-label">05 · Sample</span>
+          </button>
+          <div class="face-sheet" inert>
+            <div class="face-inner sample-grid">
+              <div class="sample-left">
+                <div>
+                  <div class="eyebrow">05 / 05 · Concept Test</div>
+                  <h2>Request a <span class="accent">sample</span><br />for your city.</h2>
+                  <p class="sector-hook">Tell us your US metro and what you supply—we’ll send a curated weekly snapshot of recent public filings for your market.</p>
                 </div>
 
-                <div class="form-field">
-                  <label for="req-category">Supplier category</label>
-                  <input id="req-category" name="category" type="text" placeholder="Wine, Coffee, POS, Equipment..." maxlength="80" required />
+                <div class="sample-thumb">
+                  <picture>
+                    <source srcset="./assets/landing/bar-craft-prep.webp" type="image/webp" />
+                    <img
+                      src="./assets/landing/bar-craft-prep.jpg"
+                      alt="Hospitality bar counter prepared ahead of opening"
+                      width="1000"
+                      height="750"
+                      decoding="async"
+                    />
+                  </picture>
+                  <span class="sample-thumb-badge">WEEKLY SNAPSHOT · 9 US METROS</span>
                 </div>
+              </div>
 
-                <div class="form-field">
-                  <label for="req-email">Work email</label>
-                  <input id="req-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
-                </div>
+              <div class="sample-right">
+                <form id="sample-request-form" class="sample-form" novalidate>
+                  <div class="form-field">
+                    <label for="req-city">City / Metro</label>
+                    <select id="req-city" name="city" required>
+                      <option value="Philadelphia, PA">Philadelphia, PA</option>
+                      <option value="New York City, NY">New York City, NY</option>
+                      <option value="Los Angeles, CA">Los Angeles, CA</option>
+                      <option value="Houston, TX">Houston, TX</option>
+                      <option value="Dallas–Fort Worth, TX">Dallas–Fort Worth, TX</option>
+                      <option value="Austin, TX">Austin, TX</option>
+                      <option value="Miami–Fort Lauderdale, FL">Miami–Fort Lauderdale, FL</option>
+                      <option value="Phoenix, AZ">Phoenix, AZ</option>
+                      <option value="Chicago Suburbs, IL">Chicago Suburbs, IL</option>
+                      <option value="Other US Metro">Other US Metro</option>
+                    </select>
+                  </div>
 
-                <button type="submit" class="btn btn-primary btn-full">Request a sample for your city <span aria-hidden="true">→</span></button>
-                <p id="sample-form-status" class="form-status" role="status" aria-live="polite"></p>
-              </form>
+                  <div class="form-field">
+                    <label for="req-category">Supplier category</label>
+                    <input id="req-category" name="category" type="text" placeholder="Wine, Coffee, POS, Equipment..." maxlength="80" required />
+                  </div>
 
-              <footer class="micro-footer">
-                <span>NEW OPENING <em>RADAR</em></span>
-                <span>PourWire (CC BY 4.0) · Philadelphia L&amp;I · Refreshed every 7 days · Filings ≠ Openings</span>
-              </footer>
+                  <div class="form-field">
+                    <label for="req-email">Work email</label>
+                    <input id="req-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+                  </div>
+
+                  <button type="submit" class="btn btn-primary btn-full">Request a sample for your city <span aria-hidden="true">→</span></button>
+                  <p id="sample-form-status" class="form-status" role="status" aria-live="polite"></p>
+                </form>
+
+                <footer class="micro-footer">
+                  <span>NEW OPENING <em>RADAR</em></span>
+                  <span>PourWire (CC BY 4.0) · Philadelphia L&amp;I · Refreshed every 7 days · Filings ≠ Openings</span>
+                </footer>
+              </div>
             </div>
           </div>
         </div>
@@ -379,26 +404,26 @@
     </div>
   </main>
 
-  <!-- Fixed Bottom Cylinder Navigation Dock (Desktop + Mobile) -->
-  <nav class="cylinder-dock" aria-label="Cylinder page navigation">
+  <!-- Fixed Bottom Carousel Dock (Desktop + Mobile) -->
+  <nav class="cylinder-dock" aria-label="Carousel slide navigation">
     <div class="dock-inner">
-      <button type="button" id="hud-prev" class="hud-arrow" aria-label="Previous page">←</button>
+      <button type="button" id="hud-prev" class="hud-arrow" aria-label="Previous slide">←</button>
 
       <div class="dock-scale-wrap">
         <div class="dock-track">
           <div id="hud-scale-fill" class="dock-fill"></div>
         </div>
         <div class="dock-ticks">
-          <button type="button" class="hud-tick is-active" data-face-jump="0" aria-current="page"><span>000°</span> <em>Signal</em></button>
-          <button type="button" class="hud-tick" data-face-jump="1"><span>072°</span> <em>Demo</em></button>
-          <button type="button" class="hud-tick" data-face-jump="2"><span>144°</span> <em>Heatmap</em></button>
-          <button type="button" class="hud-tick" data-face-jump="3"><span>216°</span> <em>Stages</em></button>
-          <button type="button" class="hud-tick" data-face-jump="4"><span>288°</span> <em>Sample</em></button>
+          <button type="button" class="hud-tick is-active" data-face-jump="0" aria-current="page"><span>01</span> <em>Signal</em></button>
+          <button type="button" class="hud-tick" data-face-jump="1"><span>02</span> <em>Demo</em></button>
+          <button type="button" class="hud-tick" data-face-jump="2"><span>03</span> <em>Heatmap</em></button>
+          <button type="button" class="hud-tick" data-face-jump="3"><span>04</span> <em>Stages</em></button>
+          <button type="button" class="hud-tick" data-face-jump="4"><span>05</span> <em>Sample</em></button>
         </div>
       </div>
 
       <span id="hud-sector-count" class="hud-count">01 / 05</span>
-      <button type="button" id="hud-next" class="hud-arrow" aria-label="Next page">→</button>
+      <button type="button" id="hud-next" class="hud-arrow" aria-label="Next slide">→</button>
     </div>
   </nav>
 
