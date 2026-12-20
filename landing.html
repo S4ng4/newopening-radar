@@ -26,7 +26,7 @@
   <!-- Fixed Minimal Top Telemetry Header -->
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#top" data-sector-jump="0" aria-label="New Opening Radar">
+      <a class="brand" href="#top" data-face-jump="0" aria-label="New Opening Radar">
         <span class="brand-mark" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
             <path d="M16 4.5A11.5 11.5 0 1 0 26.8 19.9" stroke="#F4F7FC" stroke-width="2" stroke-linecap="round" opacity="0.92" />
@@ -39,68 +39,70 @@
         <span class="brand-name">NEW OPENING <em>RADAR</em></span>
       </a>
 
-      <nav class="sector-nav" aria-label="Radar sectors">
-        <a href="#top" data-sector-jump="0" class="sector-link is-active"><span>000°</span> Signal</a>
-        <a href="#live-demo" data-sector-jump="1" class="sector-link"><span>072°</span> Demo</a>
-        <a href="#scoring" data-sector-jump="2" class="sector-link"><span>144°</span> Heatmap</a>
-        <a href="#timeline" data-sector-jump="3" class="sector-link"><span>216°</span> Stages</a>
-        <a href="#request-sample" data-sector-jump="4" class="sector-link"><span>288°</span> Sample</a>
+      <nav class="sector-nav" aria-label="Cylinder pages">
+        <a href="#top" data-face-jump="0" class="sector-link is-active"><span>000°</span> Signal</a>
+        <a href="#live-demo" data-face-jump="1" class="sector-link"><span>072°</span> Demo</a>
+        <a href="#scoring" data-face-jump="2" class="sector-link"><span>144°</span> Heatmap</a>
+        <a href="#timeline" data-face-jump="3" class="sector-link"><span>216°</span> Stages</a>
+        <a href="#request-sample" data-face-jump="4" class="sector-link"><span>288°</span> Sample</a>
       </nav>
 
       <div class="header-right">
-        <div class="azimuth-chip" aria-live="off" aria-hidden="true">
+        <div class="azimuth-chip" aria-hidden="true">
           <span class="azimuth-dial">
             <span id="azimuth-needle" class="azimuth-needle"></span>
           </span>
           <span id="azimuth-readout" class="azimuth-deg">000°</span>
         </div>
-        <a class="btn btn-primary btn-nav" href="#request-sample" data-sector-jump="4">Request sample</a>
+        <a class="btn btn-primary btn-nav" href="#request-sample" data-face-jump="4">Request sample</a>
       </div>
     </div>
   </header>
 
-  <!-- Sweeping Radar Laser Overlay (moves horizontally in sync with vertical scroll) -->
-  <div class="radar-laser-layer" aria-hidden="true">
-    <div id="radar-laser-beam" class="radar-laser-beam">
-      <span class="laser-wake"></span>
-      <span class="laser-line"></span>
-      <span id="laser-tag" class="laser-tag">000°</span>
+  <!-- 3D Cylindrical Page-Turn Stage -->
+  <main id="cylinder-stage" class="cylinder-stage" aria-label="New Opening Radar interactive presentation">
+    <!-- Subtle Rotating Concentric Radar Scope Backdrop (No Fluorescent Line) -->
+    <div class="radar-backdrop" aria-hidden="true">
+      <div id="radar-backdrop-sweep" class="radar-backdrop-sweep"></div>
     </div>
-  </div>
 
-  <!-- Vertical Scroll Runway -> Horizontal Radar Sweep Stage -->
-  <main id="radar-runway" class="radar-runway">
-    <div class="radar-stage">
-      <!-- Subtle Concentric Radar Scope Backdrop -->
-      <div class="radar-backdrop" aria-hidden="true">
-        <div id="radar-backdrop-sweep" class="radar-backdrop-sweep"></div>
-      </div>
+    <!-- Desktop Side Edge Page-Turn Controls -->
+    <button type="button" id="edge-prev" class="edge-turn-btn edge-prev" aria-label="Turn cylinder to previous page">
+      <span aria-hidden="true">‹</span>
+    </button>
+    <button type="button" id="edge-next" class="edge-turn-btn edge-next" aria-label="Turn cylinder to next page">
+      <span aria-hidden="true">›</span>
+    </button>
 
-      <!-- Horizontal 5-Sector Panoramic Track -->
-      <div id="radar-track" class="radar-track">
+    <!-- 3D Cylinder Drum containing 5 Curved-Turn Faces -->
+    <div id="cylinder-drum" class="cylinder-drum">
 
-        <!-- SECTOR 01 (000°) — SIGNAL / HERO -->
-        <section class="radar-panel panel-hero" id="top" data-sector="0" data-deg="000" aria-label="Signal overview">
-          <div class="panel-inner hero-grid">
+      <!-- FACE 01 (000°) — SIGNAL / HERO -->
+      <section class="cylinder-face is-active" id="top" data-face="0" data-deg="000" aria-label="Signal overview">
+        <div class="face-sheet">
+          <div class="face-inner hero-grid">
             <div class="hero-copy">
               <div class="eyebrow">000° · US Hospitality Signals</div>
               <h1>See what’s<br />opening.<br /><span class="accent">Before everyone.</span></h1>
+              <p class="sector-hook">
+                Spot new restaurants and bars from public liquor and permit filings 30–120 days before opening night—before they lock in suppliers.
+              </p>
 
-              <ul class="key-pills" aria-label="Key signals">
+              <ul class="key-pills" aria-label="Key highlights">
                 <li><strong>9</strong> US Metros</li>
-                <li><strong>30–120d</strong> Pre-Opening</li>
+                <li><strong>30–120d</strong> Early</li>
                 <li><strong>7-Day</strong> Refresh</li>
                 <li><strong>0–100</strong> Score</li>
               </ul>
 
               <div class="hero-actions">
-                <a class="btn btn-primary" href="#request-sample" data-sector-jump="4">Request a sample for your city <span aria-hidden="true">→</span></a>
-                <a class="btn btn-ghost" href="#live-demo" data-sector-jump="1">Sweep live demo <span aria-hidden="true">→</span></a>
+                <a class="btn btn-primary" href="#request-sample" data-face-jump="4">Request a sample for your city <span aria-hidden="true">→</span></a>
+                <a class="btn btn-ghost" href="#live-demo" data-face-jump="1">Explore 3 live filings <span aria-hidden="true">→</span></a>
               </div>
 
-              <div class="sweep-hint" aria-hidden="true">
-                <span class="sweep-hint-dot"></span>
-                <span>Scroll to sweep radar horizontally →</span>
+              <div class="turn-hint" aria-hidden="true">
+                <span class="turn-hint-dot"></span>
+                <span>Scroll, swipe, or turn cylinder pages ← →</span>
               </div>
             </div>
 
@@ -133,15 +135,18 @@
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- SECTOR 02 (072°) — LIVE 3-CARD DEMO PER CITY -->
-        <section class="radar-panel panel-demo" id="live-demo" data-sector="1" data-deg="072" aria-label="Weekly live demo">
-          <div class="panel-inner demo-layout">
+      <!-- FACE 02 (072°) — LIVE 3-CARD DEMO PER CITY -->
+      <section class="cylinder-face" id="live-demo" data-face="1" data-deg="072" aria-label="Weekly live demo" inert>
+        <div class="face-sheet">
+          <div class="face-inner demo-layout">
             <div class="panel-head-row">
               <div>
-                <div class="eyebrow">072° · Live Demo</div>
+                <div class="eyebrow">072° · Live Concept Demo</div>
                 <h2><span class="accent">3 newest filings</span> per city.</h2>
+                <p class="sector-hook">Pick a metro to inspect real public applications—complete with score, inferred license class, stage, and map pin.</p>
               </div>
               <div class="cadence-cluster">
                 <span class="hud-pill is-lime"><i class="hud-dot" aria-hidden="true"></i> Refreshed every 7 days</span>
@@ -159,16 +164,21 @@
 
             <div id="demo-openings-grid" class="demo-grid" role="tabpanel" aria-live="polite"></div>
 
-            <div class="demo-foot-note">
-              <span>Public administrative filings — not confirmed openings.</span>
-              <a class="inline-cta" href="#request-sample" data-sector-jump="4">Request full city sample →</a>
+            <div class="demo-cta-bar">
+              <div class="demo-cta-copy">
+                <strong>Want more than 3 venues in your territory?</strong>
+                <span>Public administrative filings — not confirmed openings.</span>
+              </div>
+              <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">Request your city sample <span aria-hidden="true">→</span></a>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- SECTOR 03 (144°) — GEOSPATIAL HEATMAP & 0-100 SCORING -->
-        <section class="radar-panel panel-scoring" id="scoring" data-sector="2" data-deg="144" aria-label="Heatmap and deterministic scoring">
-          <div class="panel-inner scoring-grid">
+      <!-- FACE 03 (144°) — GEOSPATIAL HEATMAP & 0-100 SCORING -->
+      <section class="cylinder-face" id="scoring" data-face="2" data-deg="144" aria-label="Heatmap and deterministic scoring" inert>
+        <div class="face-sheet">
+          <div class="face-inner scoring-grid">
             <div class="heatmap-showcase">
               <div class="visual-frame heatmap-frame">
                 <picture>
@@ -193,8 +203,11 @@
             </div>
 
             <div class="scoring-col">
-              <div class="eyebrow">144° · Deterministic Score</div>
-              <h2>Transparent <span class="accent">0–100</span> signal.</h2>
+              <div>
+                <div class="eyebrow">144° · Signal Scoring</div>
+                <h2>Transparent <span class="accent">0–100</span> score.</h2>
+                <p class="sector-hook">Every filing is ranked from verifiable public attributes—so your reps prioritize fresh buildouts over stale paperwork.</p>
+              </div>
 
               <div class="factor-list">
                 <div class="factor-row">
@@ -224,16 +237,26 @@
                   <span class="factor-key">Multi-filing match · DBA · Exact address</span>
                 </div>
               </div>
+
+              <div class="sector-cta-row">
+                <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">See scored sample for your city <span aria-hidden="true">→</span></a>
+              </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- SECTOR 04 (216°) — PIPELINE STAGES & GOVERNANCE -->
-        <section class="radar-panel panel-stages" id="timeline" data-sector="3" data-deg="216" aria-label="Filing stages and governance">
-          <div class="panel-inner stages-layout">
-            <div class="stages-top">
-              <div class="eyebrow">216° · Lifecycle &amp; Governance</div>
-              <h2>Pending <span class="accent">→</span> Buildout <span class="accent">→</span> Issued.</h2>
+      <!-- FACE 04 (216°) — PIPELINE STAGES & GOVERNANCE -->
+      <section class="cylinder-face" id="timeline" data-face="3" data-deg="216" aria-label="Filing stages and governance" inert>
+        <div class="face-sheet">
+          <div class="face-inner stages-layout">
+            <div class="panel-head-row">
+              <div>
+                <div class="eyebrow">216° · Lifecycle &amp; Governance</div>
+                <h2>Pending <span class="accent">→</span> Buildout <span class="accent">→</span> Issued.</h2>
+                <p class="sector-hook">Know where every record sits in municipal review—with strict separation between observed public data and labeled inferences.</p>
+              </div>
+              <a class="btn btn-primary btn-compact" href="#request-sample" data-face-jump="4">Get a verified city sample <span aria-hidden="true">→</span></a>
             </div>
 
             <div class="stage-rail">
@@ -243,7 +266,7 @@
                   <span class="stage-pill stage-pending"><i class="stage-dot" aria-hidden="true"></i> Pending</span>
                 </div>
                 <h3>Application Filed</h3>
-                <span class="stage-key">Earliest license signal</span>
+                <span class="stage-key">Earliest license signal—start research before competitors notice.</span>
               </article>
 
               <article class="stage-node node-buildout">
@@ -252,7 +275,7 @@
                   <span class="stage-pill stage-buildout"><i class="stage-dot" aria-hidden="true"></i> Buildout</span>
                 </div>
                 <h3>Active Permits</h3>
-                <span class="stage-key">Site work &amp; vendor selection</span>
+                <span class="stage-key">Site work underway—prime window for vendor outreach.</span>
               </article>
 
               <article class="stage-node node-issued">
@@ -261,7 +284,7 @@
                   <span class="stage-pill stage-issued"><i class="stage-dot" aria-hidden="true"></i> Issued</span>
                 </div>
                 <h3>License Active</h3>
-                <span class="stage-key">Near-term opening window</span>
+                <span class="stage-key">Near-term opening window—confirm status on site.</span>
               </article>
             </div>
 
@@ -283,14 +306,19 @@
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- SECTOR 05 (288°) — REQUEST SAMPLE CTA -->
-        <section class="radar-panel panel-sample" id="request-sample" data-sector="4" data-deg="288" aria-label="Request a sample for your city">
-          <div class="panel-inner sample-grid">
+      <!-- FACE 05 (288°) — REQUEST SAMPLE CTA -->
+      <section class="cylinder-face" id="request-sample" data-face="4" data-deg="288" aria-label="Request a sample for your city" inert>
+        <div class="face-sheet">
+          <div class="face-inner sample-grid">
             <div class="sample-left">
-              <div class="eyebrow">288° · Concept Test</div>
-              <h2>Request a <span class="accent">sample</span><br />for your city.</h2>
+              <div>
+                <div class="eyebrow">288° · Concept Test</div>
+                <h2>Request a <span class="accent">sample</span><br />for your city.</h2>
+                <p class="sector-hook">Tell us your US metro and what you supply—we’ll send a curated weekly snapshot of recent public filings for your market.</p>
+              </div>
 
               <div class="sample-thumb">
                 <picture>
@@ -345,32 +373,34 @@
               </footer>
             </div>
           </div>
-        </section>
-
-      </div>
-
-      <!-- Bottom Radar Sweep HUD (Desktop Horizontal Controls & Progress Scale) -->
-      <div class="radar-hud-dock" aria-label="Radar sweep telemetry">
-        <div class="hud-scale-wrap">
-          <div class="hud-scale-track">
-            <div id="hud-scale-fill" class="hud-scale-fill"></div>
-          </div>
-          <div class="hud-ticks">
-            <button type="button" class="hud-tick is-active" data-sector-jump="0"><span>000°</span> Signal</button>
-            <button type="button" class="hud-tick" data-sector-jump="1"><span>072°</span> Demo</button>
-            <button type="button" class="hud-tick" data-sector-jump="2"><span>144°</span> Heatmap</button>
-            <button type="button" class="hud-tick" data-sector-jump="3"><span>216°</span> Stages</button>
-            <button type="button" class="hud-tick" data-sector-jump="4"><span>288°</span> Sample</button>
-          </div>
         </div>
-        <div class="hud-step-controls">
-          <button type="button" id="hud-prev" class="hud-arrow" aria-label="Previous radar sector">←</button>
-          <span id="hud-sector-count" class="hud-count">01 / 05</span>
-          <button type="button" id="hud-next" class="hud-arrow" aria-label="Next radar sector">→</button>
-        </div>
-      </div>
+      </section>
+
     </div>
   </main>
+
+  <!-- Fixed Bottom Cylinder Navigation Dock (Desktop + Mobile) -->
+  <nav class="cylinder-dock" aria-label="Cylinder page navigation">
+    <div class="dock-inner">
+      <button type="button" id="hud-prev" class="hud-arrow" aria-label="Previous page">←</button>
+
+      <div class="dock-scale-wrap">
+        <div class="dock-track">
+          <div id="hud-scale-fill" class="dock-fill"></div>
+        </div>
+        <div class="dock-ticks">
+          <button type="button" class="hud-tick is-active" data-face-jump="0" aria-current="page"><span>000°</span> <em>Signal</em></button>
+          <button type="button" class="hud-tick" data-face-jump="1"><span>072°</span> <em>Demo</em></button>
+          <button type="button" class="hud-tick" data-face-jump="2"><span>144°</span> <em>Heatmap</em></button>
+          <button type="button" class="hud-tick" data-face-jump="3"><span>216°</span> <em>Stages</em></button>
+          <button type="button" class="hud-tick" data-face-jump="4"><span>288°</span> <em>Sample</em></button>
+        </div>
+      </div>
+
+      <span id="hud-sector-count" class="hud-count">01 / 05</span>
+      <button type="button" id="hud-next" class="hud-arrow" aria-label="Next page">→</button>
+    </div>
+  </nav>
 
   <!-- Offline fallback bootstrap (overridden by ./assets/landing/weekly-demo.json) -->
   <script id="weekly-demo-bootstrap" type="application/json">
