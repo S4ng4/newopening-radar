@@ -1,15 +1,17 @@
 /**
- * New Opening Radar — Standalone Concept-Test Landing Page Controller.
+ * New Opening Radar — Standalone Horizontal Radar Sweep Landing Controller.
  *
- * - Loads weekly 7-day refreshed filings (`./assets/landing/weekly-demo.json`)
- *   showing 3 newest real filings per US metro across 9 supported cities.
- * - Zero links to the main app; only Google Maps per card and the
- *   on-page "Request a sample for your city" form (`#request-sample`).
- * - Provides Modern Web Guidance fallbacks for scroll progress & reveal animations.
+ * - Converts vertical scroll into horizontal 360° radar sweep across 5 sectors on desktop
+ *   (powered by native CSS Scroll-Driven Animations with compositor JS fallback).
+ * - Drives live azimuth degree telemetry (000° -> 360°), sweeping laser readout,
+ *   sector navigation jumps, keyboard/trackpad support, and the 7-day refreshed
+ *   3-openings-per-city live demo.
+ * - Zero links to the main app; only Google Maps per card and #request-sample form.
  */
 
 const DEMO_JSON_URL = './assets/landing/weekly-demo.json';
 const SAMPLE_REQUEST_EMAIL = 'hello@newopeningradar.com';
+const SECTOR_COUNT = 5;
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -27,20 +29,19 @@ function formatDateShort(iso) {
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: '2-digit',
-    year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(ts));
 }
 
 function formatCountdownToNextRefresh(nextIso) {
   const nextTs = Date.parse(nextIso || '');
-  if (!Number.isFinite(nextTs)) return 'Refreshed every 7 days';
+  if (!Number.isFinite(nextTs)) return '7-day cycle';
   const diffMs = nextTs - Date.now();
-  if (diffMs <= 0) return 'Weekly refresh scheduled shortly';
+  if (diffMs <= 0) return 'Refresh due';
   const totalHours = Math.ceil(diffMs / (60 * 60 * 1000));
   const days = Math.floor(totalHours / 24);
   const hours = totalHours % 24;
-  return days > 0 ? `Next refresh in ${days}d ${hours}h` : `Next refresh in ${hours}h`;
+  return days > 0 ? `Next refresh ${days}d ${hours}h` : `Next refresh ${hours}h`;
 }
 
 function tierClass(tier) {
@@ -49,60 +50,176 @@ function tierClass(tier) {
   return 'tier-monitor';
 }
 
-function initScrollProgressFallback() {
-  if (CSS.supports('animation-timeline: scroll()')) return;
-  if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
-  const bar = document.getElementById('scroll-progress');
-  if (!bar) return;
+function initRadarSweep() {
+  const track = document.getElementById('radar-track');
+  const laserBeam = document.getElementById('radar-laser-beam');
+  const laserTag = document.getElementById('laser-tag');
+  const azimuthNeedle = document.getElementById('azimuth-needle');
+  const azimuthReadout = document.getElementById('azimuth-readout');
+  const reticleBeam = document.getElementById('hero-reticle-beam');
+  const backdropSweep = document.getElementById('radar-backdrop-sweep');
+  const scaleFill = document.getElementById('hud-scale-fill');
+  const sectorCountEl = document.getElementById('hud-sector-count');
+  const prevBtn = document.getElementById('hud-prev');
+  const nextBtn = document.getElementById('hud-next');
 
-  const update = () => {
-    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-    const pct = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
-    bar.style.transform = `scaleX(${pct})`;
-  };
-  window.addEventListener('scroll', update, { passive: true });
-  update();
-}
+  const panels = [...document.querySelectorAll('.radar-panel')];
+  const navLinks = [...document.querySelectorAll('.sector-link')];
+  const hudTicks = [...document.querySelectorAll('.hud-tick')];
 
-function initRevealFallback() {
-  if (CSS.supports('(animation-timeline: view()) and (animation-range: entry)')) return;
-  if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
-  const nodes = document.querySelectorAll('.reveal-card');
-  if (nodes.length === 0 || !('IntersectionObserver' in window)) return;
+  const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const desktopMq = window.matchMedia('(min-width: 960px)');
+  const nativeScrollTimeline = CSS.supports('(animation-timeline: scroll()) and (animation-range: 0% 100%)');
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-fallback-visible');
-          observer.unobserve(entry.target);
+  let activeSector = 0;
+  let rafId = 0;
+
+  function isHorizontalMode() {
+    return desktopMq.matches && !reducedMotionMq.matches;
+  }
+
+  function getProgress() {
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.min(1, Math.max(0, window.scrollY / maxScroll));
+  }
+
+  function setActiveSector(idx) {
+    const clamped = Math.max(0, Math.min(SECTOR_COUNT - 1, idx));
+    activeSector = clamped;
+
+    navLinks.forEach((el) => {
+      el.classList.toggle('is-active', Number(el.dataset.sectorJump) === clamped);
+    });
+    hudTicks.forEach((el) => {
+      el.classList.toggle('is-active', Number(el.dataset.sectorJump) === clamped);
+    });
+    if (sectorCountEl) {
+      sectorCountEl.textContent = `0${clamped + 1} / 0${SECTOR_COUNT}`;
+    }
+  }
+
+  function syncTelemetry() {
+    rafId = 0;
+    const progress = getProgress();
+    const deg = Math.round(progress * 360);
+    const degLabel = `${String(deg).padStart(3, '0')}°`;
+
+    if (azimuthReadout) azimuthReadout.textContent = degLabel;
+    if (laserTag) laserTag.textContent = degLabel;
+
+    // Determine active sector based on horizontal progress or vertical viewport
+    if (isHorizontalMode()) {
+      const sectorIdx = Math.round(progress * (SECTOR_COUNT - 1));
+      setActiveSector(sectorIdx);
+    } else {
+      const midY = window.innerHeight * 0.35;
+      let closest = 0;
+      let bestDist = Infinity;
+      panels.forEach((panel, i) => {
+        const rect = panel.getBoundingClientRect();
+        const dist = Math.abs(rect.top - midY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          closest = i;
         }
+      });
+      setActiveSector(closest);
+    }
+
+    // Compositor JS fallback when native CSS Scroll-Driven Animations are unavailable
+    if (!nativeScrollTimeline && !reducedMotionMq.matches) {
+      const rot = `rotate(${(progress * 360).toFixed(2)}deg)`;
+      if (azimuthNeedle) azimuthNeedle.style.transform = rot;
+      if (reticleBeam) reticleBeam.style.transform = rot;
+      if (backdropSweep) backdropSweep.style.transform = rot;
+
+      if (laserBeam) {
+        const xVw = 5 + progress * 92;
+        laserBeam.style.transform = `translate3d(${xVw.toFixed(2)}vw, 0, 0)`;
       }
-    },
-    { threshold: 0.12 }
-  );
 
-  nodes.forEach((node) => {
-    node.classList.add('is-fallback-hidden');
-    observer.observe(node);
+      if (isHorizontalMode()) {
+        if (track) track.style.transform = `translate3d(${(-progress * 80).toFixed(3)}%, 0, 0)`;
+        if (scaleFill) scaleFill.style.transform = `scaleX(${progress.toFixed(4)})`;
+      } else if (track) {
+        track.style.transform = '';
+      }
+    }
+  }
+
+  function scheduleSync() {
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(syncTelemetry);
+    }
+  }
+
+  function jumpToSector(idx) {
+    const target = Math.max(0, Math.min(SECTOR_COUNT - 1, idx));
+    const behavior = reducedMotionMq.matches ? 'auto' : 'smooth';
+
+    if (isHorizontalMode()) {
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const y = (target / (SECTOR_COUNT - 1)) * maxScroll;
+      window.scrollTo({ top: y, behavior });
+    } else {
+      const panel = panels[target];
+      if (panel) {
+        const y = panel.getBoundingClientRect().top + window.scrollY - 64;
+        window.scrollTo({ top: Math.max(0, y), behavior });
+      }
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-sector-jump]');
+    if (!trigger) return;
+    const idx = Number(trigger.dataset.sectorJump);
+    if (!Number.isFinite(idx)) return;
+    e.preventDefault();
+    jumpToSector(idx);
   });
-}
 
-function initCursorSpotlights() {
-  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+  if (prevBtn) prevBtn.addEventListener('click', () => jumpToSector(activeSector - 1));
+  if (nextBtn) nextBtn.addEventListener('click', () => jumpToSector(activeSector + 1));
 
-  document.addEventListener(
-    'pointermove',
+  // Keyboard Left/Right sweeps horizontally between radar sectors on desktop
+  document.addEventListener('keydown', (e) => {
+    if (!isHorizontalMode()) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (document.activeElement?.getAttribute('role') === 'tab') return;
+    e.preventDefault();
+    jumpToSector(activeSector + (e.key === 'ArrowRight' ? 1 : -1));
+  });
+
+  // Convert horizontal trackpad swipes seamlessly into runway travel on desktop
+  window.addEventListener(
+    'wheel',
     (e) => {
-      const card = e.target.closest('.spotlight-card');
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      if (!isHorizontalMode()) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) {
+        window.scrollBy({ top: e.deltaX, behavior: 'auto' });
+      }
     },
     { passive: true }
   );
+
+  window.addEventListener('scroll', scheduleSync, { passive: true });
+  window.addEventListener('resize', scheduleSync, { passive: true });
+  desktopMq.addEventListener('change', scheduleSync);
+  reducedMotionMq.addEventListener('change', scheduleSync);
+
+  // Support direct hash cold-start (#live-demo, #scoring, #timeline, #request-sample)
+  if (window.location.hash) {
+    const targetId = window.location.hash.slice(1);
+    const idx = panels.findIndex((p) => p.id === targetId || (targetId === 'governance' && p.id === 'timeline'));
+    if (idx > 0) {
+      window.setTimeout(() => jumpToSector(idx), 60);
+    }
+  }
+
+  syncTelemetry();
 }
 
 function renderCityDemo(demoData, activeSlug) {
@@ -119,7 +236,7 @@ function renderCityDemo(demoData, activeSlug) {
   const selected = cities.find((c) => c.slug === activeSlug) || cities[0];
 
   if (updatedEl) {
-    updatedEl.textContent = `Updated ${formatDateShort(demoData.updatedAt)} · Next cycle ${formatDateShort(demoData.nextUpdateAt)}`;
+    updatedEl.textContent = `Updated ${formatDateShort(demoData.updatedAt)}`;
   }
   if (countdownEl) {
     countdownEl.textContent = formatCountdownToNextRefresh(demoData.nextUpdateAt);
@@ -146,13 +263,12 @@ function renderCityDemo(demoData, activeSlug) {
     .join('');
 
   if (cityTitleEl) {
-    cityTitleEl.textContent = `${selected.name}, ${selected.state} — 3 Newest Filings`;
+    cityTitleEl.textContent = `${selected.name}, ${selected.state}`;
   }
   if (citySourceEl) {
-    citySourceEl.textContent = `Source: ${selected.provider} · Refreshed every 7 days`;
+    citySourceEl.textContent = `${selected.provider} · 3 newest`;
   }
 
-  // Sync the sample request city dropdown when a visitor picks a city
   const reqCitySelect = document.getElementById('req-city');
   if (reqCitySelect) {
     const label = `${selected.name}, ${selected.state}`;
@@ -165,28 +281,25 @@ function renderCityDemo(demoData, activeSlug) {
   gridEl.innerHTML = cards
     .map((item) => {
       const geoCls = item.geoIsInferred ? '' : 'is-exact';
-      const geoLabel = item.geoIsInferred ? 'Centroid · Inferred' : 'Exact Parcel · Observed';
+      const geoLabel = item.geoIsInferred ? 'ZIP Centroid · Inf' : 'Exact Parcel';
       return `
-        <article class="spotlight-card demo-card">
+        <article class="demo-card">
           <div class="demo-card-head">
-            <span class="demo-score ${tierClass(item.scoreTier)}" title="Deterministic inferred commercial score">${item.leadScore}/100 · ${escapeHtml(item.scoreTier)}</span>
-            <time class="demo-date" datetime="${escapeHtml(item.filingDate || '')}">Filed ${escapeHtml(formatDateShort(item.filingDate))}</time>
+            <span class="demo-score ${tierClass(item.scoreTier)}">${item.leadScore}/100 · ${escapeHtml(item.scoreTier)}</span>
+            <time class="demo-date" datetime="${escapeHtml(item.filingDate || '')}">${escapeHtml(formatDateShort(item.filingDate))}</time>
           </div>
           <div>
             <h3 class="demo-venue">${escapeHtml(item.businessName)}</h3>
-            <p class="demo-address">${escapeHtml(item.address)} · ${escapeHtml(item.city)}, ${escapeHtml(item.state)}${item.zip ? ` ${escapeHtml(item.zip)}` : ''}</p>
+            <p class="demo-address">${escapeHtml(item.address)} · ${escapeHtml(item.city)}, ${escapeHtml(item.state)}</p>
           </div>
           <div class="demo-tags">
             <span class="signal-chip is-status">${escapeHtml(item.statusLabel)}</span>
-            <span class="signal-chip" title="Inferred from administrative license code">${escapeHtml(item.licenseType)} · Inf</span>
+            <span class="signal-chip">${escapeHtml(item.licenseType)} · Inf</span>
             <span class="signal-chip ${geoCls}">${escapeHtml(geoLabel)}</span>
           </div>
-          <div class="demo-card-meta">
-            <span class="demo-source-line">${escapeHtml(item.sourceName)}</span>
-            <a class="demo-maps-link" href="${escapeHtml(item.mapsUrl)}" target="_blank" rel="noopener noreferrer">
-              View Location on Google Maps <span aria-hidden="true">↗</span>
-            </a>
-          </div>
+          <a class="demo-maps-link" href="${escapeHtml(item.mapsUrl)}" target="_blank" rel="noopener noreferrer">
+            Google Maps <span aria-hidden="true">↗</span>
+          </a>
         </article>
       `;
     })
@@ -220,7 +333,7 @@ async function initWeeklyDemo() {
       }
     }
   } catch {
-    // Keep embedded fallback snapshot when opened offline
+    // Keep offline fallback snapshot
   }
 
   const tabsEl = document.getElementById('demo-city-tabs');
@@ -266,29 +379,24 @@ function initSampleRequestForm() {
 
     if (!category || !email || !email.includes('@')) {
       statusEl.classList.add('is-error');
-      statusEl.textContent = 'Please enter your supplier category and a valid work email.';
+      statusEl.textContent = 'Enter your supplier category and work email.';
       return;
     }
 
     statusEl.classList.remove('is-error');
     const subject = `Sample Request — ${city} (${category})`;
     const body = [
-      `Hi New Opening Radar team,`,
-      ``,
-      `Please send a weekly sample of recent public hospitality filings for my market:`,
-      `- City / Metro: ${city}`,
-      `- Supplier Category: ${category}`,
-      `- Work Email: ${email}`,
+      `City / Metro: ${city}`,
+      `Supplier Category: ${category}`,
+      `Work Email: ${email}`,
     ].join('\n');
 
     const mailtoUrl = `mailto:${SAMPLE_REQUEST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    statusEl.textContent = `Prepared sample request for ${city}. Opening your email client...`;
+    statusEl.textContent = `Opening email client for ${city}...`;
     window.location.href = mailtoUrl;
   });
 }
 
-initScrollProgressFallback();
-initRevealFallback();
-initCursorSpotlights();
+initRadarSweep();
 initWeeklyDemo();
 initSampleRequestForm();
