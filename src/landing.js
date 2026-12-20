@@ -599,13 +599,24 @@ function initSampleRequestForm() {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const city = document.getElementById('req-city')?.value?.trim() || '';
-    const category = document.getElementById('req-category')?.value?.trim() || '';
-    const email = document.getElementById('req-email')?.value?.trim() || '';
+    const cityEl = document.getElementById('req-city');
+    const categoryEl = document.getElementById('req-category');
+    const emailEl = document.getElementById('req-email');
+    const city = cityEl?.value?.trim() || '';
+    const category = categoryEl?.value?.trim() || '';
+    const email = emailEl?.value?.trim() || '';
 
-    if (!category || !email || !email.includes('@')) {
+    if (!category) {
       statusEl.classList.add('is-error');
-      statusEl.textContent = 'Enter your supplier category and work email.';
+      statusEl.textContent = 'Enter what you supply to hospitality venues.';
+      categoryEl?.focus();
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      statusEl.classList.add('is-error');
+      statusEl.textContent = 'Enter a valid work email address.';
+      emailEl?.focus();
       return;
     }
 
