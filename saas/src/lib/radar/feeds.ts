@@ -331,9 +331,9 @@ export async function fetchRadarOpenings(): Promise<{
 }> {
   const results = await Promise.all([
     fetchPhiladelphiaOpenings(),
-    ...SUPPORTED_METROS.filter((m) => m.provider === 'pourwire')
-      .slice(0, 5)
-      .map((m) => fetchPourWireMetro(m)),
+    ...SUPPORTED_METROS.filter((m) => m.provider === 'pourwire').map((m) =>
+      fetchPourWireMetro(m)
+    ),
   ]);
 
   const merged = results.flat();

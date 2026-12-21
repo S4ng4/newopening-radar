@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
   createSavedRadarAction,
   deleteSavedPlaceAction,
@@ -33,6 +33,15 @@ const PLACE_STATUS_OPTIONS: SavedPlaceStatus[] = [
   'ignored',
 ];
 
+const KNOWN_CATEGORIES = [
+  'Full Liquor',
+  'Beer & Wine',
+  'Restaurant (30+ Seats)',
+  'Bar / Assembly',
+  'Food & Beverage',
+  'Alcohol License',
+];
+
 function scoreBadgeCls(tier: RadarOpening['scoreTier']) {
   if (tier === 'Hot') {
     return 'border-[#FF647C]/40 bg-[#FF647C]/15 text-[#FF647C]';
@@ -56,6 +65,7 @@ export function DashboardWorkspace({
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const radarFormRef = useRef<HTMLFormElement>(null);
 
   const savedExternalIds = useMemo(
     () => new Set(savedPlaces.map((p) => p.place_external_id).filter(Boolean)),
@@ -63,9 +73,10 @@ export function DashboardWorkspace({
   );
 
   const categories = useMemo(() => {
-    const set = new Set(openings.map((o) => o.category));
+    const set = new Set([...KNOWN_CATEGORIES, ...openings.map((o) => o.category)]);
+    if (categoryFilter !== 'all') set.add(categoryFilter);
     return [...set].sort();
-  }, [openings]);
+  }, [openings, categoryFilter]);
 
   const filteredOpenings = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -77,8 +88,11 @@ export function DashboardWorkspace({
           item.city.toLowerCase().includes(target);
         if (!matchesCity) return false;
       }
-      if (categoryFilter !== 'all' && item.category !== categoryFilter) {
-        return false;
+      if (categoryFilter !== 'all') {
+        const targetCat = categoryFilter.toLowerCase();
+        if (!item.category.toLowerCase().includes(targetCat)) {
+          return false;
+        }
       }
       if (q) {
         const hay = `${item.businessName} ${item.address} ${item.city} ${item.category} ${item.sourceName}`.toLowerCase();
@@ -109,9 +123,12 @@ export function DashboardWorkspace({
     setFeedback(null);
     startTransition(async () => {
       const res = await createSavedRadarAction(formData);
-      setFeedback(
-        res?.error ? `Error: ${res.error}` : 'Saved territory radar.'
-      );
+      if (res?.error) {
+        setFeedback(`Error: ${res.error}`);
+      } else {
+        radarFormRef.current?.reset();
+        setFeedback('Saved territory radar.');
+      }
     });
   }
 
@@ -319,7 +336,11 @@ export function DashboardWorkspace({
               Save recurring city and category filters for your territory.
             </p>
 
-            <form action={handleCreateRadar} className="mt-4 space-y-2.5">
+            <form
+              ref={radarFormRef}
+              action={handleCreateRadar}
+              className="mt-4 space-y-2.5"
+            >
               <div className="grid gap-2 sm:grid-cols-2">
                 <input
                   name="name"
@@ -344,13 +365,19 @@ export function DashboardWorkspace({
                 </select>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <input
+                <select
                   name="category"
-                  type="text"
                   defaultValue={categoryFilter !== 'all' ? categoryFilter : ''}
-                  placeholder="Category (opt.)"
-                  className="col-span-2 rounded-lg border border-[#384C69] bg-[#0B1220] px-3 py-2 text-xs text-[#F4F7FC] placeholder-[#9BAAC0]/60 focus:border-[#C7F36B] focus:outline-none"
-                />
+                  aria-label="Category filter (optional)"
+                  className="col-span-2 rounded-lg border border-[#384C69] bg-[#0B1220] px-3 py-2 text-xs text-[#F4F7FC] focus:border-[#C7F36B] focus:outline-none"
+                >
+                  <option value="">All categories</option>
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
                 <input
                   name="radius_km"
                   type="number"
@@ -510,6 +537,11 @@ function SavedPlaceCard({
 }) {
   const [status, setStatus] = useState<SavedPlaceStatus>(place.status);
   const [notes, setNotes] = useState<string>(place.notes || '');
+
+  useEffect(() => {
+    setStatus(place.status);
+    setNotes(place.notes || '');
+  }, [place.status, place.notes]);
 
   return (
     <div className="space-y-2.5 rounded-xl border border-[#263449] bg-[#0B1220] p-3.5">

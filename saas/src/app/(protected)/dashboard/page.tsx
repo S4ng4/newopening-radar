@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { DashboardWorkspace } from '@/components/DashboardWorkspace';
 import { PaywallBanner } from '@/components/PaywallBanner';
 import { fetchRadarOpenings } from '@/lib/radar/feeds';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, hasSupabaseEnv } from '@/lib/supabase/server';
 import type {
   Profile,
   SavedPlace,
@@ -19,6 +19,10 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ checkout?: string }>;
 }) {
+  if (!hasSupabaseEnv()) {
+    redirect('/login');
+  }
+
   const params = await searchParams;
   const supabase = await createClient();
   const {

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, hasSupabaseEnv } from '@/lib/supabase/server';
 
 export interface AuthActionState {
   error?: string;
@@ -20,6 +20,13 @@ export async function loginAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
+  if (!hasSupabaseEnv()) {
+    return {
+      error:
+        'Supabase is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to saas/.env.local.',
+    };
+  }
+
   const email = String(formData.get('email') || '').trim();
   const password = String(formData.get('password') || '');
   const nextPath = sanitizeNextPath(String(formData.get('next') || ''));
@@ -43,6 +50,13 @@ export async function signupAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
+  if (!hasSupabaseEnv()) {
+    return {
+      error:
+        'Supabase is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to saas/.env.local.',
+    };
+  }
+
   const fullName = String(formData.get('full_name') || '').trim();
   const email = String(formData.get('email') || '').trim();
   const password = String(formData.get('password') || '');
@@ -88,8 +102,10 @@ export async function signupAction(
 }
 
 export async function logoutAction(): Promise<void> {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  if (hasSupabaseEnv()) {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  }
   revalidatePath('/', 'layout');
   redirect('/login');
 }

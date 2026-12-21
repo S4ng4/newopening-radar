@@ -47,6 +47,14 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Idempotent backfill for any users created before running this schema
+insert into public.profiles (id, full_name)
+select
+  id,
+  nullif(trim(coalesce(raw_user_meta_data ->> 'full_name', '')), '')
+from auth.users
+on conflict (id) do nothing;
+
 -- 2. saved_radars
 create table if not exists public.saved_radars (
   id uuid primary key default gen_random_uuid(),
@@ -80,9 +88,11 @@ create table if not exists public.saved_places (
 create index if not exists idx_saved_places_user_created
   on public.saved_places (user_id, created_at desc);
 
-create unique index if not exists idx_saved_places_user_external_unique
-  on public.saved_places (user_id, place_external_id)
-  where place_external_id is not null;
+-- Non-partial unique index so Supabase PostgREST upsert(onConflict: 'user_id,place_external_id') works
+-- (PostgreSQL naturally allows multiple NULL place_external_id rows under a standard UNIQUE index)
+drop index if exists public.idx_saved_places_user_external_unique;
+create unique index idx_saved_places_user_external_unique
+  on public.saved_places (user_id, place_external_id);
 
 -- 4. Row Level Security & Column-Level Hardening
 alter table public.profiles enable row level security;

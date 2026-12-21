@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { logoutAction } from '@/app/(auth)/actions';
 import { CheckoutButton } from '@/components/CheckoutButton';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, hasSupabaseEnv } from '@/lib/supabase/server';
 import type { Profile, SubscriptionStatus } from '@/types/database';
 import { ProfileForm } from './ProfileForm';
 
@@ -37,6 +37,10 @@ const STATUS_META: Record<SubscriptionStatus, { label: string; description: stri
 };
 
 export default async function ProfilePage() {
+  if (!hasSupabaseEnv()) {
+    redirect('/login');
+  }
+
   const supabase = await createClient();
   const {
     data: { user },

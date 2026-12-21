@@ -101,7 +101,13 @@ export default async function PricingPage() {
             <ul className="mt-6 flex flex-1 flex-col gap-2.5 text-sm text-[#F4F7FC]">
               <li>✓ Full unthrottled live feed across all supported US metros</li>
               <li>✓ Unlimited saved territory radars &amp; alert flags</li>
-              <li>✓ Persistent venue pipeline (`new → contacted → visited`) + notes</li>
+              <li>
+                ✓ Persistent venue pipeline (
+                <span className="font-mono text-xs text-[#C7F36B]">
+                  new → contacted → visited
+                </span>
+                ) + notes
+              </li>
               <li>✓ Self-serve invoices &amp; cancellation via Lemon Squeezy Portal</li>
             </ul>
 
