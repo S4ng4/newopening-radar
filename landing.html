@@ -42,7 +42,7 @@
       <nav class="sector-nav" aria-label="Radar sectors">
         <a href="#top" data-sector-jump="0" class="sector-link is-active"><span>000°</span> Signal</a>
         <a href="#live-demo" data-sector-jump="1" class="sector-link"><span>072°</span> Demo</a>
-        <a href="#scoring" data-sector-jump="2" class="sector-link"><span>144°</span> Heatmap</a>
+        <a href="#scoring" data-sector-jump="2" class="sector-link"><span>144°</span> Scoring</a>
         <a href="#timeline" data-sector-jump="3" class="sector-link"><span>216°</span> Stages</a>
         <a href="#request-sample" data-sector-jump="4" class="sector-link"><span>288°</span> Sample</a>
       </nav>
@@ -107,24 +107,20 @@
             <div class="hero-visual">
               <div class="visual-frame">
                 <picture>
-                  <source srcset="./assets/landing/hospitality-buildout.webp" type="image/webp" />
+                  <source srcset="./assets/landing/product-radar-feed.webp" type="image/webp" />
                   <img
-                    src="./assets/landing/hospitality-buildout.jpg"
-                    alt="Restaurant and cocktail bar buildout prior to opening"
+                    src="./assets/landing/product-radar-feed.jpg"
+                    alt="Privacy-redacted New Opening Radar feed showing scored hospitality filings with venue names, owner names, and street addresses blurred"
                     width="1400"
-                    height="787"
+                    height="875"
                     fetchpriority="high"
                     decoding="async"
                   />
                 </picture>
-                <div class="visual-scrim" aria-hidden="true"></div>
-                <div class="reticle-ring" aria-hidden="true">
-                  <div id="hero-reticle-beam" class="reticle-beam"></div>
-                  <span class="reticle-core"></span>
-                </div>
+                <div class="visual-scrim is-ui-shot" aria-hidden="true"></div>
                 <div class="visual-hud-top">
-                  <span class="hud-pill"><i class="hud-dot" aria-hidden="true"></i> PUBLIC FILINGS</span>
-                  <span class="hud-pill is-lime">REFRESHED EVERY 7 DAYS</span>
+                  <span class="hud-pill"><i class="hud-dot" aria-hidden="true"></i> LIVE PRODUCT VIEW</span>
+                  <span class="hud-pill is-lime">NAMES &amp; ADDRESSES BLURRED</span>
                 </div>
                 <div class="visual-hud-bottom">
                   <span>PourWire API · Philadelphia L&amp;I</span>
@@ -166,28 +162,28 @@
           </div>
         </section>
 
-        <!-- SECTOR 03 (144°) — GEOSPATIAL HEATMAP & 0-100 SCORING -->
-        <section class="radar-panel panel-scoring" id="scoring" data-sector="2" data-deg="144" aria-label="Heatmap and deterministic scoring">
+        <!-- SECTOR 03 (144°) — REAL PRODUCT INTELLIGENCE DRAWER & 0-100 SCORING -->
+        <section class="radar-panel panel-scoring" id="scoring" data-sector="2" data-deg="144" aria-label="Opening intelligence and deterministic scoring">
           <div class="panel-inner scoring-grid">
             <div class="heatmap-showcase">
               <div class="visual-frame heatmap-frame">
                 <picture>
-                  <source srcset="./assets/landing/metro-heatmap.webp" type="image/webp" />
+                  <source srcset="./assets/landing/product-score-drawer.webp" type="image/webp" />
                   <img
-                    src="./assets/landing/metro-heatmap.jpg"
-                    alt="Geospatial dark-mode heatmap showing hospitality filing clusters across city corridors"
+                    src="./assets/landing/product-score-drawer.jpg"
+                    alt="Privacy-redacted New Opening Radar intelligence drawer showing 0 to 100 commercial priority score and evidence breakdown"
                     width="1344"
                     height="756"
                     decoding="async"
                   />
                 </picture>
                 <div class="visual-hud-top">
-                  <span class="hud-pill is-lime">GEOSPATIAL HEATMAP</span>
-                  <span class="hud-pill">CORRIDOR DENSITY</span>
+                  <span class="hud-pill is-lime">OPENING INTELLIGENCE · 0–100</span>
+                  <span class="hud-pill">PRIVACY REDACTED</span>
                 </div>
                 <div class="visual-hud-bottom">
-                  <span>Exact Parcel · Philadelphia L&amp;I</span>
-                  <span>ZIP Centroid (Inf) · PourWire</span>
+                  <span>Observed Governance · Philadelphia L&amp;I</span>
+                  <span>Evidence-Backed Inferences</span>
                 </div>
               </div>
             </div>
@@ -294,16 +290,16 @@
 
               <div class="sample-thumb">
                 <picture>
-                  <source srcset="./assets/landing/bar-craft-prep.webp" type="image/webp" />
+                  <source srcset="./assets/landing/product-intel-closeup.webp" type="image/webp" />
                   <img
-                    src="./assets/landing/bar-craft-prep.jpg"
-                    alt="Hospitality bar counter prepared ahead of opening"
-                    width="1000"
+                    src="./assets/landing/product-intel-closeup.jpg"
+                    alt="Close-up of New Opening Radar 0 to 100 commercial priority score breakdown"
+                    width="1200"
                     height="750"
                     decoding="async"
                   />
                 </picture>
-                <span class="sample-thumb-badge">WEEKLY SNAPSHOT · 9 US METROS</span>
+                <span class="sample-thumb-badge">PRODUCT PREVIEW · PRIVACY REDACTED</span>
               </div>
             </div>
 
@@ -358,7 +354,7 @@
           <div class="hud-ticks">
             <button type="button" class="hud-tick is-active" data-sector-jump="0"><span>000°</span> Signal</button>
             <button type="button" class="hud-tick" data-sector-jump="1"><span>072°</span> Demo</button>
-            <button type="button" class="hud-tick" data-sector-jump="2"><span>144°</span> Heatmap</button>
+            <button type="button" class="hud-tick" data-sector-jump="2"><span>144°</span> Scoring</button>
             <button type="button" class="hud-tick" data-sector-jump="3"><span>216°</span> Stages</button>
             <button type="button" class="hud-tick" data-sector-jump="4"><span>288°</span> Sample</button>
           </div>

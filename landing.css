@@ -531,6 +531,11 @@ h2 {
   pointer-events: none;
 }
 
+.visual-scrim.is-ui-shot {
+  background:
+    linear-gradient(180deg, rgba(11, 18, 32, 0.45) 0%, transparent 18%, transparent 82%, rgba(11, 18, 32, 0.65) 100%);
+}
+
 .reticle-ring {
   position: absolute;
   top: 52%;
@@ -1085,7 +1090,6 @@ h2 {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.84) contrast(1.04);
 }
 
 .sample-thumb-badge {
@@ -1439,6 +1443,55 @@ h2 {
     height: 108px;
     right: 6%;
   }
+
+  .visual-frame,
+  .heatmap-frame,
+  .sample-thumb {
+    aspect-ratio: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .visual-frame picture,
+  .sample-thumb picture {
+    order: 2;
+  }
+
+  .visual-frame img,
+  .sample-thumb img {
+    height: auto;
+  }
+
+  .visual-scrim {
+    display: none;
+  }
+
+  .visual-hud-top {
+    position: static;
+    order: 1;
+    padding: 8px 10px;
+    background: rgba(6, 11, 20, 0.92);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .visual-hud-bottom {
+    position: static;
+    order: 3;
+    padding: 8px 10px;
+    background: rgba(6, 11, 20, 0.92);
+    border-top: 1px solid var(--line);
+  }
+
+  .sample-thumb-badge {
+    position: static;
+    order: 3;
+    display: block;
+    border-radius: 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 8px 10px;
+    background: rgba(6, 11, 20, 0.92);
+  }
 }
 
 @media (max-width: 640px) {
@@ -1493,16 +1546,7 @@ h2 {
     width: 100%;
   }
 
-  .visual-hud-top {
-    top: 8px;
-    left: 8px;
-    right: 8px;
-  }
-
   .visual-hud-bottom {
-    bottom: 8px;
-    left: 10px;
-    right: 10px;
     font-size: 0.62rem;
   }
 
