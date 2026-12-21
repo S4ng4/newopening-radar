@@ -617,4 +617,9 @@ test('Standalone concept-test landing.html contains zero links to index.html and
   assert.doesNotMatch(combined, /\$99|\$199|exclusiv|\bcrm\b|\bcsv\b|alert|digest|real-time|owner contact/i);
   assert.match(html, /href="#request-sample"/);
   assert.match(html, /Refreshed every 7 days/i);
+  assert.match(js, /Asangalli01@gmail\.com/);
+  for (const fieldId of ['req-city', 'req-category', 'req-role', 'req-team-size', 'req-current-method', 'req-source', 'req-company', 'req-email']) {
+    assert.match(html, new RegExp(`id="${fieldId}"`), `landing.html should include ${fieldId}`);
+  }
 });
+

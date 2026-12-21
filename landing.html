@@ -305,34 +305,101 @@
 
             <div class="sample-right">
               <form id="sample-request-form" class="sample-form" novalidate>
-                <div class="form-field">
-                  <label for="req-city">City / Metro</label>
-                  <select id="req-city" name="city" required>
-                    <option value="Philadelphia, PA">Philadelphia, PA</option>
-                    <option value="New York City, NY">New York City, NY</option>
-                    <option value="Los Angeles, CA">Los Angeles, CA</option>
-                    <option value="Houston, TX">Houston, TX</option>
-                    <option value="Dallas–Fort Worth, TX">Dallas–Fort Worth, TX</option>
-                    <option value="Austin, TX">Austin, TX</option>
-                    <option value="Miami–Fort Lauderdale, FL">Miami–Fort Lauderdale, FL</option>
-                    <option value="Phoenix, AZ">Phoenix, AZ</option>
-                    <option value="Chicago Suburbs, IL">Chicago Suburbs, IL</option>
-                    <option value="Other US Metro">Other US Metro</option>
-                  </select>
+                <div class="form-grid-2">
+                  <div class="form-field">
+                    <label for="req-city">City / Metro</label>
+                    <select id="req-city" name="city" required>
+                      <option value="Philadelphia, PA">Philadelphia, PA</option>
+                      <option value="New York City, NY">New York City, NY</option>
+                      <option value="Los Angeles, CA">Los Angeles, CA</option>
+                      <option value="Houston, TX">Houston, TX</option>
+                      <option value="Dallas–Fort Worth, TX">Dallas–Fort Worth, TX</option>
+                      <option value="Austin, TX">Austin, TX</option>
+                      <option value="Miami–Fort Lauderdale, FL">Miami–Fort Lauderdale, FL</option>
+                      <option value="Phoenix, AZ">Phoenix, AZ</option>
+                      <option value="Chicago Suburbs, IL">Chicago Suburbs, IL</option>
+                      <option value="Other US Metro">Other US Metro</option>
+                    </select>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="req-category">Supplier category *</label>
+                    <select id="req-category" name="category" required>
+                      <option value="">Select category...</option>
+                      <option value="Wine, Beer &amp; Spirits Distributor">Wine, Beer &amp; Spirits</option>
+                      <option value="Coffee Roaster / Beverage">Coffee / Beverage</option>
+                      <option value="POS &amp; Payments">POS &amp; Payments</option>
+                      <option value="Commercial Kitchen &amp; Equipment">Kitchen &amp; Equipment</option>
+                      <option value="Foodservice / Specialty Produce">Foodservice / Produce</option>
+                      <option value="Design, Furniture &amp; Buildout">Design &amp; Buildout</option>
+                      <option value="Marketing, Signage &amp; Insurance">Marketing / Insurance</option>
+                      <option value="Other Hospitality Supplier">Other Supplier</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div class="form-field">
-                  <label for="req-category">Supplier category</label>
-                  <input id="req-category" name="category" type="text" placeholder="Wine, Coffee, POS, Equipment..." maxlength="80" required />
+                <div class="form-grid-2">
+                  <div class="form-field">
+                    <label for="req-role">Your role</label>
+                    <select id="req-role" name="role">
+                      <option value="Founder / Managing Partner">Founder / Partner</option>
+                      <option value="Sales Director / VP">Sales Director / VP</option>
+                      <option value="Account Executive / Field Rep">Account Exec / Field Rep</option>
+                      <option value="Marketing / Growth">Marketing / Growth</option>
+                      <option value="Broker / Consultant">Broker / Consultant</option>
+                    </select>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="req-team-size">Sales team size</label>
+                    <select id="req-team-size" name="teamSize">
+                      <option value="Solo / 1–2 reps">Solo / 1–2 reps</option>
+                      <option value="3–10 reps (Regional)">3–10 reps (Regional)</option>
+                      <option value="11–50 reps (Multi-metro)">11–50 reps (Multi-metro)</option>
+                      <option value="50+ reps (National)">50+ reps (National)</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div class="form-field">
-                  <label for="req-email">Work email</label>
-                  <input id="req-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+                <div class="form-grid-2">
+                  <div class="form-field">
+                    <label for="req-current-method">How you find openings now</label>
+                    <select id="req-current-method" name="currentMethod">
+                      <option value="Driving streets / Cold walk-ins">Driving / Cold walk-ins</option>
+                      <option value="Google Maps / Social / Local press">Maps / Social / Press</option>
+                      <option value="Manual city &amp; state portals">Manual gov portals</option>
+                      <option value="Referrals / Word of mouth">Referrals / Word of mouth</option>
+                      <option value="Paid lead list / Broker">Paid lead list / Broker</option>
+                    </select>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="req-source">How did you find us?</label>
+                    <select id="req-source" name="source">
+                      <option value="LinkedIn">LinkedIn</option>
+                      <option value="Outreach Email">Outreach Email</option>
+                      <option value="Google Search">Google Search</option>
+                      <option value="Reddit / Community">Reddit / Community</option>
+                      <option value="Referral / Colleague">Referral / Colleague</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
                 </div>
 
-                <button type="submit" class="btn btn-primary btn-full">Request a sample for your city <span aria-hidden="true">→</span></button>
-                <p id="sample-form-status" class="form-status" role="status" aria-live="polite"></p>
+                <div class="form-grid-2">
+                  <div class="form-field">
+                    <label for="req-company">Company (optional)</label>
+                    <input id="req-company" name="company" type="text" autocomplete="organization" placeholder="Your company" maxlength="80" />
+                  </div>
+
+                  <div class="form-field">
+                    <label for="req-email">Work email *</label>
+                    <input id="req-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">Send sample request <span aria-hidden="true">→</span></button>
+                <div id="sample-form-status" class="form-status" role="status" aria-live="polite"></div>
               </form>
 
               <footer class="micro-footer">

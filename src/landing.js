@@ -10,7 +10,7 @@
  */
 
 const DEMO_JSON_URL = './assets/landing/weekly-demo.json';
-const SAMPLE_REQUEST_EMAIL = 'hello@newopeningradar.com';
+const SAMPLE_REQUEST_EMAIL = 'Asangalli01@gmail.com';
 const SECTOR_COUNT = 5;
 
 function escapeHtml(str) {
@@ -374,25 +374,71 @@ function initSampleRequestForm() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const city = document.getElementById('req-city')?.value?.trim() || '';
-    const category = document.getElementById('req-category')?.value?.trim() || '';
-    const email = document.getElementById('req-email')?.value?.trim() || '';
+    const categoryEl = document.getElementById('req-category');
+    const emailEl = document.getElementById('req-email');
+    const category = categoryEl?.value?.trim() || '';
+    const role = document.getElementById('req-role')?.value?.trim() || '';
+    const teamSize = document.getElementById('req-team-size')?.value?.trim() || '';
+    const currentMethod = document.getElementById('req-current-method')?.value?.trim() || '';
+    const source = document.getElementById('req-source')?.value?.trim() || '';
+    const company = document.getElementById('req-company')?.value?.trim() || 'Not provided';
+    const email = emailEl?.value?.trim() || '';
 
-    if (!category || !email || !email.includes('@')) {
+    if (!category) {
       statusEl.classList.add('is-error');
-      statusEl.textContent = 'Enter your supplier category and work email.';
+      statusEl.textContent = 'Select your supplier category.';
+      categoryEl?.focus();
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      statusEl.classList.add('is-error');
+      statusEl.textContent = 'Enter a valid work email address.';
+      emailEl?.focus();
       return;
     }
 
     statusEl.classList.remove('is-error');
-    const subject = `Sample Request — ${city} (${category})`;
+    const subject = `[New Opening Radar] Sample Request — ${city} | ${category}`;
     const body = [
-      `City / Metro: ${city}`,
-      `Supplier Category: ${category}`,
-      `Work Email: ${email}`,
+      'NEW OPENING RADAR — SAMPLE REQUEST & MARKETING PROFILE',
+      '',
+      '[TARGET MARKET]',
+      `- City / Metro: ${city}`,
+      `- Supplier Category: ${category}`,
+      '',
+      '[BUYER & TARGETING INSIGHTS]',
+      `- Role: ${role}`,
+      `- Sales Team Size: ${teamSize}`,
+      `- Current Discovery Method: ${currentMethod}`,
+      `- Acquisition Channel: ${source}`,
+      '',
+      '[CONTACT]',
+      `- Company: ${company}`,
+      `- Work Email: ${email}`,
+      `- Submitted: ${new Date().toISOString()}`,
     ].join('\n');
 
     const mailtoUrl = `mailto:${SAMPLE_REQUEST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    statusEl.textContent = `Opening email client for ${city}...`;
+
+    statusEl.innerHTML = `
+      <span>Ready for <strong>${escapeHtml(SAMPLE_REQUEST_EMAIL)}</strong>.</span>
+      <a class="status-fallback-link" href="${escapeHtml(mailtoUrl)}">Open email draft ↗</a>
+      <button type="button" class="status-copy-btn" id="copy-sample-request">Copy summary</button>
+    `;
+
+    const copyBtn = document.getElementById('copy-sample-request');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(`To: ${SAMPLE_REQUEST_EMAIL}\nSubject: ${subject}\n\n${body}`);
+          copyBtn.textContent = 'Copied ✓';
+        } catch {
+          copyBtn.textContent = 'Copy unavailable';
+        }
+      });
+    }
+
     window.location.href = mailtoUrl;
   });
 }
