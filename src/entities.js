@@ -169,6 +169,8 @@ export function resolveEntities(sourceRecords) {
     const lastVerifiedAt = ordered.map((r) => r.lastVerifiedAt).filter(Boolean).sort().slice(-1)[0] || collectedAt;
 
     const leadId = buildLeadId(primary, resolutionKey);
+    const normalizedEntityName = normalizeEntityName(tradeName || primary.businessName || legalName || '');
+    const normalizedAddress = normalizeStreetCore(address || '');
 
     leads.push({
       id: leadId,
@@ -197,6 +199,14 @@ export function resolveEntities(sourceRecords) {
       sourceCount: ordered.length,
       collectedAt,
       lastVerifiedAt,
+      deduplication: {
+        isDeduplicated: true,
+        entityKey: resolutionKey,
+        normalizedEntityName,
+        normalizedAddress,
+        duplicateGroupSize: ordered.length,
+        mergedFilingCount: Math.max(0, ordered.length - 1),
+      },
       dataQuality: {
         score: avgQualityScore,
         tier: qualityTier,
@@ -223,5 +233,47 @@ export function resolveEntities(sourceRecords) {
       resolvedLeads: leads.length,
       mergedDuplicates: Math.max(0, safeRecords.length - leads.length),
     },
+  };
+}
+
+/**
+ * Deduplicate an array of lead objects using Normalized Address + Normalized Entity Name,
+ * keeping the highest-scoring / highest-quality lead when duplicates appear.
+ */
+export function deduplicateLeads(leads = []) {
+  if (!Array.isArray(leads) || leads.length === 0) {
+    return { leads: [], removedCount: 0 };
+  }
+
+  const byKey = new Map();
+  let removedCount = 0;
+
+  for (const lead of leads) {
+    if (!lead) continue;
+    const normName = normalizeEntityName(lead.tradeName || lead.businessName || lead.legalName || '');
+    const normAddr = normalizeStreetCore(lead.address || '');
+    const cityKey = String(lead.city || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const stateKey = String(lead.state || '').toLowerCase();
+    const dedupeKey =
+      normName.length >= 3 && normAddr.length >= 3
+        ? `${stateKey}|${cityKey}|${normName}|${normAddr}`
+        : lead.entityKey || lead.id;
+
+    const existing = byKey.get(dedupeKey);
+    if (!existing) {
+      byKey.set(dedupeKey, lead);
+    } else {
+      removedCount += 1;
+      const existingRank = (existing.leadScore || 0) * 10 + (existing.sourceCount || 1);
+      const currentRank = (lead.leadScore || 0) * 10 + (lead.sourceCount || 1);
+      if (currentRank > existingRank) {
+        byKey.set(dedupeKey, lead);
+      }
+    }
+  }
+
+  return {
+    leads: [...byKey.values()],
+    removedCount,
   };
 }

@@ -9,7 +9,9 @@ import {
 } from './adapter.js';
 import { fetchAllOpenings } from './api.js';
 import { verifyProPassword } from './auth.js';
-import { exportToCSV } from './csv.js';
+import { EXPORT_PRESETS, exportToCSV } from './csv.js';
+import { buildDecisionMakerBlock } from './enrichment.js';
+import { deduplicateLeads } from './entities.js';
 import {
   extractFacetOptions,
   filterRecords,
@@ -53,6 +55,13 @@ const STAGE_BADGE_META = {
   disqualified: { label: '✕ Disqualified', cls: 'badge-crm-disqualified' },
 };
 
+const EXPORT_PRESET_LABELS = {
+  [EXPORT_PRESETS.HUBSPOT]: 'HubSpot CSV',
+  [EXPORT_PRESETS.SALESFORCE]: 'Salesforce CSV',
+  [EXPORT_PRESETS.STANDARD]: 'Full CSV',
+  [EXPORT_PRESETS.JSON]: 'CRM JSON',
+};
+
 const state = {
   allRecords: [],
   pipelineStats: { totalSourceRecords: 0, resolvedLeads: 0, mergedDuplicates: 0 },
@@ -64,6 +73,8 @@ const state = {
   savedTerritories: loadSavedTerritories(),
   proUnlocked: isProUnlocked(),
   planMode: loadPlanMode(),
+  autoDedupe: true,
+  exportPreset: EXPORT_PRESETS.HUBSPOT,
   viewMode: 'table',
   mapClusters: true,
   mapHeat: false,
@@ -98,6 +109,7 @@ const el = {
   btnPlanPro: document.getElementById('btn-plan-pro'),
   proLockIcon: document.getElementById('pro-lock-icon'),
   btnLockPro: document.getElementById('btn-lock-pro'),
+  btnOpenSla: document.getElementById('btn-open-sla'),
   btnThemeToggle: document.getElementById('btn-theme-toggle'),
   btnRefresh: document.getElementById('btn-refresh'),
   freeBanner: document.getElementById('free-tier-banner'),
@@ -122,8 +134,11 @@ const el = {
   filterCrm: document.getElementById('filter-crm'),
   btnResetFilters: document.getElementById('btn-reset-filters'),
   btnEmptyReset: document.getElementById('btn-empty-reset'),
+  exportPresetSelect: document.getElementById('export-preset-select'),
   btnExportCsv: document.getElementById('btn-export-csv'),
   exportBtnLabel: document.getElementById('export-btn-label'),
+  btnToggleDedupe: document.getElementById('btn-toggle-dedupe'),
+  dedupePillLabel: document.getElementById('dedupe-pill-label'),
   resultsCounter: document.getElementById('results-counter'),
   sortStatus: document.getElementById('table-sort-status'),
 
@@ -160,6 +175,19 @@ const el = {
   drawerBadges: document.getElementById('drawer-badges'),
   drawerTitle: document.getElementById('drawer-title'),
   drawerLegal: document.getElementById('drawer-legal-name'),
+  drawerConfidenceBadge: document.getElementById('drawer-confidence-badge'),
+  drawerFreshnessStrip: document.getElementById('drawer-freshness-strip'),
+  drawerCommercialWindow: document.getElementById('drawer-commercial-window'),
+  drawerOperationalGrid: document.getElementById('drawer-operational-grid'),
+  drawerDmOverallBadge: document.getElementById('drawer-dm-overall-badge'),
+  drawerDmSummary: document.getElementById('drawer-dm-summary'),
+  drawerLinkLinkedin: document.getElementById('drawer-link-linkedin'),
+  drawerDmLinkMaps: document.getElementById('drawer-dm-link-maps'),
+  drawerContactName: document.getElementById('drawer-contact-name'),
+  drawerContactRole: document.getElementById('drawer-contact-role'),
+  drawerContactPhone: document.getElementById('drawer-contact-phone'),
+  drawerContactEmail: document.getElementById('drawer-contact-email'),
+  btnSaveDm: document.getElementById('btn-save-dm'),
   drawerWorkspaceName: document.getElementById('drawer-workspace-name'),
   drawerStageSelect: document.getElementById('drawer-stage-select'),
   drawerAssigneeInput: document.getElementById('drawer-assignee-input'),
@@ -199,6 +227,10 @@ const el = {
   territoryLicenseSelect: document.getElementById('territory-license-select'),
   btnCloseTerritory: document.getElementById('btn-close-territory'),
   btnCancelTerritory: document.getElementById('btn-cancel-territory'),
+
+  slaDialog: document.getElementById('sla-dialog'),
+  btnCloseSla: document.getElementById('btn-close-sla'),
+  btnDismissSla: document.getElementById('btn-dismiss-sla'),
 
   proAuthDialog: document.getElementById('pro-auth-dialog'),
   proAuthForm: document.getElementById('pro-auth-form'),
@@ -276,9 +308,16 @@ function licenseBadgeClass(category) {
 }
 
 function scoreBadgeClass(tier) {
-  if (tier === 'Hot') return 'score-hot';
-  if (tier === 'Warm') return 'score-warm';
-  return 'score-monitor';
+  if (tier === 'High-Priority' || tier === 'Hot') return 'score-high';
+  if (tier === 'Potential' || tier === 'Warm') return 'score-potential';
+  if (tier === 'Qualify') return 'score-qualify';
+  return 'score-low';
+}
+
+function enrichBadgeClass(status) {
+  if (status === 'Verified') return 'enrich-verified';
+  if (status === 'Estimated') return 'enrich-estimated';
+  return 'enrich-pending';
 }
 
 /* ---------------- Theme Toggle (Modern Web Guidance two-state override) ---------------- */
@@ -343,7 +382,8 @@ function renderWorkspacesSelect() {
 
 function getProcessedRows() {
   const sortedAll = sortRecords(state.allRecords, state.sort);
-  const filtered = filterRecords(sortedAll, state.filters, state.leadStatuses);
+  const filteredRaw = filterRecords(sortedAll, state.filters, state.leadStatuses);
+  const filtered = state.autoDedupe ? deduplicateLeads(filteredRaw).leads : filteredRaw;
   if (state.planMode === 'free') {
     return {
       totalMatched: filtered.length,
@@ -406,7 +446,7 @@ function renderKpis(processed) {
 
   let countNew = 0;
   let countApproved = 0;
-  let hotCount = 0;
+  let highPriorityCount = 0;
   let qualitySum = 0;
   let latestTs = 0;
   let latestIso = null;
@@ -414,7 +454,7 @@ function renderKpis(processed) {
   for (const rec of state.allRecords) {
     if (rec.status === 'new') countNew += 1;
     if (rec.status === 'approved') countApproved += 1;
-    if ((rec.leadScore || 0) >= 75) hotCount += 1;
+    if ((rec.leadScore || 0) >= 80) highPriorityCount += 1;
     qualitySum += rec.dataQuality?.score || 0;
     if (rec.filingTimestamp > latestTs) {
       latestTs = rec.filingTimestamp;
@@ -438,9 +478,9 @@ function renderKpis(processed) {
     : `${countNew} pending`;
   el.kpiStatusBreakdown.textContent = `${state.pipelineStats.totalSourceRecords || total} source records · ${countApproved} issued`;
 
-  el.kpiHotLeads.textContent = String(hotCount);
+  el.kpiHotLeads.textContent = String(highPriorityCount);
   el.kpiQualityAvg.textContent = `Quality ${avgQuality}/100`;
-  el.kpiDedupeNote.textContent = `Inferred score · ${state.pipelineStats.mergedDuplicates || 0} duplicates merged`;
+  el.kpiDedupeNote.textContent = `0–100 scale · ${state.pipelineStats.mergedDuplicates || 0} duplicates merged`;
 
   el.kpiCities.textContent = String(facets.uniqueCitiesCount);
   el.kpiMetrosBadge.textContent = `${state.metrosLoaded || facets.metros.length} US metros`;
@@ -548,7 +588,7 @@ function renderMapIntelligence(processed) {
         <li class="territory-item ${isActive ? 'is-active' : ''}">
           <div class="territory-item-top">
             <span class="territory-name">${escapeHtml(t.name)}</span>
-            <span class="badge ${t.hotCount > 0 ? 'badge-lic-full' : 'badge-city'}">${t.matchCount} leads${t.hotCount > 0 ? ` · ${t.hotCount} Hot` : ''}</span>
+            <span class="badge ${t.hotCount > 0 ? 'badge-lic-full' : 'badge-city'}">${t.matchCount} leads${t.hotCount > 0 ? ` · ${t.hotCount} High-Priority` : ''}</span>
           </div>
           <div class="territory-meta">${escapeHtml(formatBoundsSummary(t.bounds))}${rules ? ` · ${escapeHtml(rules)}` : ''}</div>
           <div class="territory-item-actions">
@@ -571,7 +611,7 @@ function renderMapIntelligence(processed) {
           <li>
             <button type="button" class="hotspot-btn" data-hotspot-lat="${spot.lat}" data-hotspot-lng="${spot.lng}">
               <span class="hotspot-label">${escapeHtml(spot.label)}</span>
-              <span class="hotspot-metrics">${spot.count} · ${spot.hotCount} Hot</span>
+              <span class="hotspot-metrics">${spot.count} · ${spot.hotCount} High-Pri</span>
             </button>
           </li>
         `
@@ -611,15 +651,25 @@ function render() {
   el.btnLockPro.hidden = !state.proUnlocked;
   el.freeBanner.hidden = !isFree;
 
+  if (el.btnToggleDedupe && el.dedupePillLabel) {
+    el.btnToggleDedupe.classList.toggle('is-active', state.autoDedupe);
+    el.btnToggleDedupe.setAttribute('aria-pressed', String(state.autoDedupe));
+    const mergedCount = state.pipelineStats.mergedDuplicates || 0;
+    el.dedupePillLabel.textContent = state.autoDedupe
+      ? `Auto-Dedupe ON${mergedCount > 0 ? ` (${mergedCount})` : ''}`
+      : 'Auto-Dedupe OFF';
+  }
+
   renderWorkspacesSelect();
   renderKpis(processed);
   renderMapIntelligence(processed);
 
   el.btnResetFilters.hidden = !hasActiveFilters();
   el.btnExportCsv.disabled = processed.rows.length === 0;
+  const presetLabel = EXPORT_PRESET_LABELS[state.exportPreset] || 'CSV';
   el.exportBtnLabel.textContent = processed.rows.length > 0
-    ? `Export Leads to CSV (${processed.rows.length})`
-    : 'Export Leads to CSV';
+    ? `Export ${presetLabel} (${processed.rows.length})`
+    : `Export ${presetLabel}`;
 
   if (processed.rows.length === 0) {
     el.resultsCounter.textContent = '0 leads found';
@@ -655,17 +705,44 @@ function render() {
     const searchUrl = buildOwnerSearchUrl(rec);
     const isSelected = state.activeLeadId === rec.id;
     const qTier = (rec.dataQuality?.tier || 'Medium').toLowerCase();
+    const breakdown = rec.inferences?.leadScore?.breakdown || [];
+    const confidence = rec.enrichment?.signalConfidence;
+    const freshness = rec.enrichment?.freshness;
 
     const rowClasses = [
       stage === 'contacted' || stage === 'won' ? 'is-contacted' : '',
       isSelected ? 'is-selected' : '',
     ].filter(Boolean).join(' ');
 
+    const breakdownItemsHtml = breakdown
+      .map(
+        (b) =>
+          `<li><span class="sp-pts">+${b.points}</span><span><strong>${escapeHtml(b.factor)}:</strong> ${escapeHtml(b.reason)}</span></li>`
+      )
+      .join('');
+
     return `
       <tr data-lead-id="${escapeHtml(rec.id)}" class="${rowClasses}">
-        <td>
-          <span class="score-pill ${scoreBadgeClass(rec.scoreTier)}" title="Inferred lead score: ${rec.leadScore}/100 (${rec.scoreTier})">${rec.leadScore ?? '—'}</span>
-          <span class="score-tier-sub">${escapeHtml(rec.scoreTier || 'N/A')}</span>
+        <td class="score-td">
+          <div class="score-cell-wrap" data-no-row-click="true">
+            <button
+              type="button"
+              class="score-trigger"
+              data-score-popover-btn="true"
+              aria-label="Score ${rec.leadScore ?? 0} out of 100 (${escapeHtml(rec.scoreTier || 'N/A')}). Click or hover for breakdown."
+              aria-expanded="false"
+            >
+              <span class="score-pill ${scoreBadgeClass(rec.scoreTier)}">${rec.leadScore ?? '—'}</span>
+              <span class="score-tier-sub">${escapeHtml(rec.scoreTier || 'N/A')}</span>
+            </button>
+            <div class="score-popover" role="tooltip">
+              <div class="score-popover-head">
+                <strong>Score ${rec.leadScore ?? 0}/100 · ${escapeHtml(rec.scoreTier || 'N/A')}</strong>
+                <span>Why this score</span>
+              </div>
+              <ul class="score-popover-list">${breakdownItemsHtml}</ul>
+            </div>
+          </div>
         </td>
         <th scope="row">
           <div class="venue-cell">
@@ -676,8 +753,9 @@ function render() {
             <div class="venue-meta">
               <span class="quality-dot quality-${qTier}" title="Data quality: ${rec.dataQuality?.score ?? 0}/100 (${rec.dataQuality?.tier || 'Medium'})"></span>
               <span>${escapeHtml(rec.venueTypeLabel)}</span>
-              ${rec.ownerName ? `<span>· ${escapeHtml(rec.ownerName)}</span>` : ''}
-              ${!rec.ownerName && rec.legalName && rec.legalName.toLowerCase() !== rec.businessName.toLowerCase()
+              ${confidence ? `<span class="confidence-mini confidence-${escapeHtml(confidence.tone)}">${escapeHtml(confidence.label)}</span>` : ''}
+              ${crm.contactName || rec.ownerName ? `<span>· ${escapeHtml(crm.contactName || rec.ownerName)}</span>` : ''}
+              ${!crm.contactName && !rec.ownerName && rec.legalName && rec.legalName.toLowerCase() !== rec.businessName.toLowerCase()
                 ? `<span>· ${escapeHtml(rec.legalName)}</span>`
                 : ''}
             </div>
@@ -710,7 +788,7 @@ function render() {
               <time class="date-main" datetime="${escapeHtml(rec.filingDate || '')}">${escapeHtml(formatDateUS(rec.filingDate))}</time>
               <span class="code-chip" title="Traceable administrative source records">${rec.sourceCount || 1} src</span>
             </div>
-            <span class="date-sub">${escapeHtml(rec.estimatedOpening || 'Timeline unknown')}</span>
+            <span class="date-sub">${escapeHtml(freshness?.filedLabel || rec.estimatedOpening || 'Timeline unknown')}</span>
           </div>
         </td>
         <td class="col-actions">
@@ -854,6 +932,32 @@ function renderDrawerContent(rec) {
   const crmEntry = state.leadStatuses[rec.id] || {};
   const stage = crmEntry.stage || crmEntry.status || 'unworked';
   const stageMeta = STAGE_BADGE_META[stage];
+  const enrichment = rec.enrichment || {};
+  const confidence = enrichment.signalConfidence || {
+    label: 'Administrative Filing',
+    tone: 'early',
+    description: 'Early administrative license signal.',
+  };
+  const freshness = enrichment.freshness || {
+    filedLabel: 'Filing date N/A',
+    ingestedLabel: 'Ingestion time N/A',
+    freshnessTier: 'Undated',
+  };
+  const operational = enrichment.operationalData || {
+    estimatedVenueType: rec.venueTypeLabel || 'Hospitality Venue',
+    venueTypeStatus: 'Estimated',
+    liquorLicenseStatus: 'Pending',
+    liquorLicenseDetail: rec.licenseType || 'Unverified',
+    investmentTier: 'Tier 3 · Standard',
+    investmentTierStatus: 'Estimated',
+  };
+  const windowInfo = enrichment.commercialWindow || {
+    label: 'Ideal for: POS, Beverage, Services',
+    vendors: [],
+    stageCategory: 'Pre-Opening',
+    rationale: '',
+  };
+  const dm = buildDecisionMakerBlock(rec, crmEntry);
 
   el.drawerTitle.textContent = rec.businessName;
   el.drawerLegal.textContent = rec.legalName && rec.legalName.toLowerCase() !== rec.businessName.toLowerCase()
@@ -861,11 +965,103 @@ function renderDrawerContent(rec) {
     : `${rec.venueTypeLabel} · ${rec.metroName} (${rec.state || 'US'})`;
 
   el.drawerBadges.innerHTML = `
-    <span class="score-pill ${scoreBadgeClass(rec.scoreTier)}">${rec.leadScore ?? '—'}/100</span>
+    <span class="score-pill ${scoreBadgeClass(rec.scoreTier)}">${rec.leadScore ?? '—'}/100 · ${escapeHtml(rec.scoreTier || 'N/A')}</span>
     <span class="badge ${licenseBadgeClass(rec.licenseType)}">${escapeHtml(rec.licenseType)}</span>
     <span class="badge badge-status-${escapeHtml(rec.status)}">${escapeHtml(rec.statusLabel)}</span>
     ${stageMeta ? `<span class="badge ${stageMeta.cls}">${stageMeta.label}</span>` : ''}
   `;
+
+  // Actionable Lead Enrichment — Confidence Badge & Freshness
+  if (el.drawerConfidenceBadge) {
+    el.drawerConfidenceBadge.textContent = confidence.label;
+    el.drawerConfidenceBadge.className = `confidence-badge confidence-${confidence.tone}`;
+    el.drawerConfidenceBadge.title = confidence.description || '';
+  }
+
+  if (el.drawerFreshnessStrip) {
+    el.drawerFreshnessStrip.innerHTML = `
+      <span class="freshness-chip">⏱ ${escapeHtml(freshness.filedLabel)}</span>
+      <span class="freshness-chip">↻ ${escapeHtml(freshness.ingestedLabel)}</span>
+      <span class="freshness-chip freshness-tier">${escapeHtml(freshness.freshnessTier)}</span>
+    `;
+  }
+
+  if (el.drawerCommercialWindow) {
+    el.drawerCommercialWindow.innerHTML = `
+      <div class="cw-top">
+        <span class="cw-kicker">Commercial Timing Window</span>
+        <span class="code-chip">${escapeHtml(windowInfo.stageCategory)}</span>
+      </div>
+      <div class="cw-headline">${escapeHtml(windowInfo.label)}</div>
+      <p class="cw-rationale">${escapeHtml(windowInfo.rationale || confidence.description || '')}</p>
+      ${windowInfo.vendors?.length
+        ? `<div class="cw-vendors">${windowInfo.vendors.map((v) => `<span class="cw-vendor-pill">${escapeHtml(v)}</span>`).join('')}</div>`
+        : ''}
+    `;
+  }
+
+  if (el.drawerOperationalGrid) {
+    const liqCls =
+      operational.liquorLicenseStatus === 'Yes'
+        ? 'enrich-verified'
+        : operational.liquorLicenseStatus === 'Pending'
+          ? 'enrich-estimated'
+          : 'enrich-pending';
+    el.drawerOperationalGrid.innerHTML = `
+      <div class="op-item">
+        <span class="op-label">Estimated Venue Type</span>
+        <strong class="op-val">${escapeHtml(operational.estimatedVenueType)}</strong>
+        <span class="enrich-badge ${enrichBadgeClass(operational.venueTypeStatus)}">${escapeHtml(operational.venueTypeStatus)}</span>
+      </div>
+      <div class="op-item">
+        <span class="op-label">Liquor License</span>
+        <strong class="op-val">${escapeHtml(operational.liquorLicenseStatus)}</strong>
+        <span class="enrich-badge ${liqCls}" title="${escapeHtml(operational.liquorLicenseDetail || '')}">${escapeHtml(operational.liquorLicenseStatus === 'Yes' ? 'Active' : operational.liquorLicenseStatus === 'Pending' ? 'Pending' : 'Not Filed')}</span>
+      </div>
+      <div class="op-item">
+        <span class="op-label">Est. Investment Tier</span>
+        <strong class="op-val">${escapeHtml(operational.investmentTier)}</strong>
+        <span class="enrich-badge ${enrichBadgeClass(operational.investmentTierStatus)}">${escapeHtml(operational.investmentTierStatus)}</span>
+      </div>
+    `;
+  }
+
+  if (el.drawerDmOverallBadge) {
+    el.drawerDmOverallBadge.textContent = dm.overallStatus;
+    el.drawerDmOverallBadge.className = `enrich-badge ${enrichBadgeClass(dm.overallStatus)}`;
+  }
+
+  if (el.drawerDmSummary) {
+    el.drawerDmSummary.innerHTML = `
+      <div class="dm-row">
+        <span class="dm-key">Owner / LLC</span>
+        <span class="dm-val">${escapeHtml(dm.name || dm.entityName)}</span>
+        <span class="enrich-badge ${enrichBadgeClass(dm.nameStatus)}">${escapeHtml(dm.nameStatus)}</span>
+      </div>
+      <div class="dm-row">
+        <span class="dm-key">Role</span>
+        <span class="dm-val">${escapeHtml(dm.role)}</span>
+        <span class="enrich-badge ${enrichBadgeClass(dm.roleStatus)}">${escapeHtml(dm.roleStatus)}</span>
+      </div>
+      <div class="dm-row">
+        <span class="dm-key">Phone</span>
+        <span class="dm-val">${dm.phone ? `<a href="tel:${escapeHtml(dm.phone)}">${escapeHtml(dm.phone)}</a>` : 'Not in public filing'}</span>
+        <span class="enrich-badge ${enrichBadgeClass(dm.phoneStatus)}">${escapeHtml(dm.phoneStatus)}</span>
+      </div>
+      <div class="dm-row">
+        <span class="dm-key">Email</span>
+        <span class="dm-val">${dm.email ? `<a href="mailto:${escapeHtml(dm.email)}">${escapeHtml(dm.email)}</a>` : 'Not in public filing'}</span>
+        <span class="enrich-badge ${enrichBadgeClass(dm.emailStatus)}">${escapeHtml(dm.emailStatus)}</span>
+      </div>
+    `;
+  }
+
+  if (el.drawerLinkLinkedin) el.drawerLinkLinkedin.href = dm.linkedinUrl;
+  if (el.drawerDmLinkMaps) el.drawerDmLinkMaps.href = dm.mapsUrl;
+  if (el.drawerContactName) el.drawerContactName.value = crmEntry.contactName || rec.ownerName || '';
+  if (el.drawerContactRole) el.drawerContactRole.value = crmEntry.contactRole || '';
+  if (el.drawerContactPhone) el.drawerContactPhone.value = crmEntry.contactPhone || '';
+  if (el.drawerContactEmail) el.drawerContactEmail.value = crmEntry.contactEmail || '';
 
   el.drawerStageSelect.value = stage || 'unworked';
   el.drawerAssigneeInput.value = crmEntry.assignee || '';
@@ -899,13 +1095,20 @@ function renderDrawerContent(rec) {
     el.drawerLinkPourwire.hidden = true;
   }
 
-  // Opening Intelligence & Score Breakdown
-  const scoreObj = rec.inferences?.leadScore || { score: rec.leadScore || 0, tier: rec.scoreTier || 'Monitor', breakdown: [] };
-  const barCls = scoreObj.tier === 'Hot' ? 'is-hot' : scoreObj.tier === 'Warm' ? 'is-warm' : '';
+  // Opening Intelligence & Score Breakdown (0–100 Commercial Scale)
+  const scoreObj = rec.inferences?.leadScore || { score: rec.leadScore || 0, tier: rec.scoreTier || 'Low Priority', breakdown: [] };
+  const barCls =
+    scoreObj.tier === 'High-Priority'
+      ? 'is-hot'
+      : scoreObj.tier === 'Potential'
+        ? 'is-warm'
+        : scoreObj.tier === 'Qualify'
+          ? 'is-qualify'
+          : '';
   el.drawerScoreCard.innerHTML = `
     <div class="score-header-row">
       <strong>Commercial Priority: ${scoreObj.score}/100 (${escapeHtml(scoreObj.tier)})</strong>
-      <span class="code-chip">${escapeHtml(rec.signalStage || 'Filing Signal')}</span>
+      <span class="code-chip">${escapeHtml(confidence.label)}</span>
     </div>
     <div class="score-bar-track"><div class="score-bar-fill ${barCls}" style="width:${scoreObj.score}%"></div></div>
     <ul class="score-breakdown">
@@ -934,9 +1137,10 @@ function renderDrawerContent(rec) {
           ['Coordinates', `${rec.geo.lat.toFixed(5)}, ${rec.geo.lng.toFixed(5)}`],
         ]
       : []),
-    ['Filing Date', formatDateUS(rec.filingDate)],
+    ['Filing Date', `${formatDateUS(rec.filingDate)} (${freshness.filedLabel})`],
     ['Est. Window (Inferred)', rec.estimatedOpening || 'Unknown'],
     ...(rec.ownerName ? [['Owner / Contact', rec.ownerName]] : []),
+    ['Deduplication Key', rec.deduplication?.entityKey || rec.entityKey || '—'],
     ['Data Quality', `${rec.dataQuality?.score ?? 0}/100 (${rec.dataQuality?.tier || 'Medium'})`],
     ['Last Verified', formatSyncTimeUS(rec.lastVerifiedAt)],
   ];
@@ -970,7 +1174,9 @@ function renderDrawerContent(rec) {
   el.drawerRawJson.textContent = JSON.stringify(
     {
       lead_id: rec.id,
-      entity_key: rec.entityKey,
+      deduplication: rec.deduplication || { entityKey: rec.entityKey },
+      score: { value: rec.leadScore, tier: rec.scoreTier, breakdown: scoreObj.breakdown },
+      enrichment: { ...enrichment, decisionMaker: dm },
       source_ids: rec.sourceIds,
       geo: rec.geo,
       collected_at: rec.collectedAt,
@@ -1234,7 +1440,14 @@ function wireEvents() {
     state.pendingTerritoryBounds = bounds;
     el.territoryNameInput.value = state.activeTerritoryName || '';
     el.territoryBoundsPreview.textContent = formatBoundsSummary(bounds);
-    el.territoryMinScore.value = state.filters.scoreTier === 'Hot' ? '75' : state.filters.scoreTier === 'Warm' ? '55' : '0';
+    el.territoryMinScore.value =
+      state.filters.scoreTier === 'High-Priority'
+        ? '80'
+        : state.filters.scoreTier === 'Potential'
+          ? '60'
+          : state.filters.scoreTier === 'Qualify'
+            ? '40'
+            : '0';
     el.territoryLicenseSelect.value = state.filters.licenseType || 'all';
     if (!el.territoryDialog.open) {
       el.territoryDialog.removeAttribute('data-closing');
@@ -1245,6 +1458,22 @@ function wireEvents() {
 
   el.btnCloseTerritory.addEventListener('click', () => closeDialogAnimated(el.territoryDialog));
   el.btnCancelTerritory.addEventListener('click', () => closeDialogAnimated(el.territoryDialog));
+
+  // Lead Standards & SLA Modal
+  if (el.btnOpenSla && el.slaDialog) {
+    el.btnOpenSla.addEventListener('click', () => {
+      if (!el.slaDialog.open) {
+        el.slaDialog.removeAttribute('data-closing');
+        el.slaDialog.showModal();
+      }
+    });
+  }
+  if (el.btnCloseSla && el.slaDialog) {
+    el.btnCloseSla.addEventListener('click', () => closeDialogAnimated(el.slaDialog));
+  }
+  if (el.btnDismissSla && el.slaDialog) {
+    el.btnDismissSla.addEventListener('click', () => closeDialogAnimated(el.slaDialog));
+  }
 
   el.territoryForm.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1289,9 +1518,12 @@ function wireEvents() {
         state.filters.licenseType = target.licenseType;
         el.filterLicense.value = target.licenseType;
       }
-      if (target.minScore >= 75) {
-        state.filters.scoreTier = 'Hot';
-        el.filterScore.value = 'Hot';
+      if (target.minScore >= 80) {
+        state.filters.scoreTier = 'High-Priority';
+        el.filterScore.value = 'High-Priority';
+      } else if (target.minScore >= 60) {
+        state.filters.scoreTier = 'Potential';
+        el.filterScore.value = 'Potential';
       }
       state.page = 1;
       render();
@@ -1337,6 +1569,27 @@ function wireEvents() {
   el.filterLicense.addEventListener('change', (e) => { state.filters.licenseType = e.target.value; state.page = 1; render(); });
   el.filterScore.addEventListener('change', (e) => { state.filters.scoreTier = e.target.value; state.page = 1; render(); });
   el.filterCrm.addEventListener('change', (e) => { state.filters.crmTag = e.target.value; state.page = 1; render(); });
+
+  if (el.btnToggleDedupe) {
+    el.btnToggleDedupe.addEventListener('click', () => {
+      state.autoDedupe = !state.autoDedupe;
+      state.page = 1;
+      render();
+      showToast(
+        state.autoDedupe
+          ? 'Auto-Deduplication enabled (Normalized Address + Entity Name)'
+          : 'Auto-Deduplication paused for current view/export'
+      );
+    });
+  }
+
+  if (el.exportPresetSelect) {
+    el.exportPresetSelect.value = state.exportPreset;
+    el.exportPresetSelect.addEventListener('change', (e) => {
+      state.exportPreset = e.target.value || EXPORT_PRESETS.HUBSPOT;
+      render();
+    });
+  }
 
   document.querySelectorAll('[data-status-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1441,8 +1694,16 @@ function wireEvents() {
   el.btnExportCsv.addEventListener('click', () => {
     const processed = getProcessedRows();
     if (processed.rows.length === 0) return;
-    const { filename, rowCount } = exportToCSV(processed.rows, state.leadStatuses);
-    showToast(`Exported ${rowCount} leads to ${filename}`);
+    const { filename, rowCount, duplicatesRemoved } = exportToCSV(
+      processed.rows,
+      state.leadStatuses,
+      {
+        preset: state.exportPreset,
+        deduplicate: state.autoDedupe,
+      }
+    );
+    const dedupeNote = duplicatesRemoved > 0 ? ` (${duplicatesRemoved} duplicates skipped)` : '';
+    showToast(`Exported ${rowCount} leads to ${filename}${dedupeNote}`);
   });
 
   el.table.querySelectorAll('button[data-sort-btn]').forEach((btn) => {
@@ -1460,7 +1721,45 @@ function wireEvents() {
     });
   });
 
+  const closeAllScorePopovers = (exceptWrap = null, markDismissed = false) => {
+    document.querySelectorAll('.score-cell-wrap').forEach((wrap) => {
+      if (wrap !== exceptWrap) {
+        const wasOpen = wrap.classList.contains('is-open');
+        wrap.classList.remove('is-open');
+        const btn = wrap.querySelector('[data-score-popover-btn]');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (markDismissed && (wasOpen || wrap.matches(':hover') || wrap.contains(document.activeElement))) {
+          wrap.classList.add('is-dismissed');
+          if (btn && document.activeElement === btn) btn.blur();
+          wrap.addEventListener('mouseleave', () => wrap.classList.remove('is-dismissed'), { once: true });
+        }
+      }
+    });
+  };
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.score-cell-wrap')) {
+      closeAllScorePopovers(null, false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllScorePopovers(null, true);
+  });
+
   el.tbody.addEventListener('click', (e) => {
+    const scoreBtn = e.target.closest('[data-score-popover-btn]');
+    if (scoreBtn) {
+      e.stopPropagation();
+      const wrap = scoreBtn.closest('.score-cell-wrap');
+      wrap.classList.remove('is-dismissed');
+      const willOpen = !wrap.classList.contains('is-open');
+      closeAllScorePopovers(wrap, false);
+      wrap.classList.toggle('is-open', willOpen);
+      scoreBtn.setAttribute('aria-expanded', String(willOpen));
+      return;
+    }
+
     const crmBtn = e.target.closest('button[data-row-crm]');
     if (crmBtn) {
       e.stopPropagation();
@@ -1502,7 +1801,7 @@ function wireEvents() {
     render();
   });
 
-  for (const dialogEl of [el.drawer, el.proAuthDialog, el.workspaceDialog, el.territoryDialog]) {
+  for (const dialogEl of [el.drawer, el.proAuthDialog, el.workspaceDialog, el.territoryDialog, el.slaDialog].filter(Boolean)) {
     dialogEl.addEventListener('cancel', (event) => {
       if (!supportsTopLayerExit()) {
         event.preventDefault();
@@ -1520,7 +1819,7 @@ function wireEvents() {
     }
   }
 
-  // Drawer CRM Controls
+  // Drawer CRM & Decision Maker Enrichment Controls
   const applyDrawerPatch = (patch, toastMsg) => {
     if (!state.activeLeadId) return;
     state.leadStatuses = updateLeadCrm(state.leadStatuses, state.activeLeadId, patch, undefined, state.tenantId);
@@ -1529,6 +1828,20 @@ function wireEvents() {
     render();
     if (toastMsg) showToast(toastMsg);
   };
+
+  if (el.btnSaveDm) {
+    el.btnSaveDm.addEventListener('click', () => {
+      applyDrawerPatch(
+        {
+          contactName: el.drawerContactName?.value || '',
+          contactRole: el.drawerContactRole?.value || '',
+          contactPhone: el.drawerContactPhone?.value || '',
+          contactEmail: el.drawerContactEmail?.value || '',
+        },
+        'Decision maker contact saved (ready for HubSpot / Salesforce export)'
+      );
+    });
+  }
 
   el.drawerStageSelect.addEventListener('change', (e) => applyDrawerPatch({ stage: e.target.value }, `Stage updated: ${e.target.value}`));
   el.drawerAssigneeInput.addEventListener('change', (e) => applyDrawerPatch({ assignee: e.target.value }, 'Assignee saved'));

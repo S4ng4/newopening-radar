@@ -362,7 +362,7 @@ export function clusterLeadsByGrid(leads, zoom = 11) {
       lat: lead.geo.lat,
       lng: lead.geo.lng,
       count: 1,
-      hotCount: (lead.leadScore || 0) >= 75 ? 1 : 0,
+      hotCount: (lead.leadScore || 0) >= 80 ? 1 : 0,
       avgScore: lead.leadScore || 0,
       exactCount: lead.geo.precision === 'exact' ? 1 : 0,
       leads: [lead],
@@ -387,7 +387,7 @@ export function clusterLeadsByGrid(leads, zoom = 11) {
     const count = group.length;
     const lat = group.reduce((s, l) => s + l.geo.lat, 0) / count;
     const lng = group.reduce((s, l) => s + l.geo.lng, 0) / count;
-    const hotCount = group.filter((l) => (l.leadScore || 0) >= 75).length;
+    const hotCount = group.filter((l) => (l.leadScore || 0) >= 80).length;
     const avgScore = Math.round(group.reduce((s, l) => s + (l.leadScore || 0), 0) / count);
     const exactCount = group.filter((l) => l.geo.precision === 'exact').length;
 
@@ -427,7 +427,7 @@ export function computeNeighborhoodHeat(leads, maxHotspots = 18) {
     const count = b.leads.length;
     const lat = b.leads.reduce((s, l) => s + l.geo.lat, 0) / count;
     const lng = b.leads.reduce((s, l) => s + l.geo.lng, 0) / count;
-    const hotCount = b.leads.filter((l) => (l.leadScore || 0) >= 75).length;
+    const hotCount = b.leads.filter((l) => (l.leadScore || 0) >= 80).length;
     const avgScore = Math.round(b.leads.reduce((s, l) => s + (l.leadScore || 0), 0) / count);
     return {
       id: b.id,
@@ -465,7 +465,7 @@ export function evaluateTerritoryAlerts(leads, savedTerritories = []) {
       }
       return true;
     });
-    const hotCount = matched.filter((l) => (l.leadScore || 0) >= 75).length;
+    const hotCount = matched.filter((l) => (l.leadScore || 0) >= 80).length;
     return {
       ...territory,
       matchCount: matched.length,

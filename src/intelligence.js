@@ -8,8 +8,27 @@
  */
 
 import { decodeLicenseType } from './adapter.js';
+import { buildLeadEnrichment } from './enrichment.js';
 import { resolveLeadGeo } from './geo.js';
 import { SOURCE_IDS } from './records.js';
+
+export const SCORE_TIER_META = {
+  'High-Priority': { min: 80, max: 100, summary: 'Ready for immediate sales outreach' },
+  Potential: { min: 60, max: 79, summary: 'Monitor and enrich decision-maker data' },
+  Qualify: { min: 40, max: 59, summary: 'Incomplete signal — verify details before outreach' },
+  'Low Priority': { min: 0, max: 39, summary: 'Aging or sparse administrative filing' },
+};
+
+/**
+ * Map a 0–100 commercial lead score to the standardized B2B sales tier.
+ */
+export function classifyScoreTier(score) {
+  const n = Number(score) || 0;
+  if (n >= 80) return 'High-Priority';
+  if (n >= 60) return 'Potential';
+  if (n >= 40) return 'Qualify';
+  return 'Low Priority';
+}
 
 const ADMIN_STATUS_LABELS = {
   new: 'Pending Filing',
@@ -150,86 +169,69 @@ function inferOpeningIntelligence(lead) {
 }
 
 /**
- * Compute deterministic 0–100 commercial lead score with transparent evidence breakdown.
+ * Compute deterministic 0–100 commercial lead score with transparent Sales-Director breakdown:
+ *  - 80–100: High-Priority (ready for immediate outreach)
+ *  - 60–79:  Potential (monitor / enrich)
+ *  - 40–59:  Qualify (incomplete signal)
+ *  - < 40:   Low Priority
  */
 export function computeLeadScore(lead, licenseCategory, referenceTimeMs = Date.now()) {
   const breakdown = [];
   let score = 0;
 
-  // 1. Filing recency (up to 28 pts)
+  // 1. License & Commercial Value (up to 25 pts)
+  if (['Full Liquor', 'Restaurant (30+ Seats)', 'Bar / Assembly'].includes(licenseCategory)) {
+    score += 25;
+    breakdown.push({ factor: 'License Scope', points: 25, reason: `High-spend license (${licenseCategory})` });
+  } else if (['Beer & Wine', 'Sidewalk Cafe'].includes(licenseCategory)) {
+    score += 18;
+    breakdown.push({ factor: 'License Scope', points: 18, reason: `Mid-high beverage/patio license (${licenseCategory})` });
+  } else if (licenseCategory === 'Food & Beverage') {
+    score += 14;
+    breakdown.push({ factor: 'License Scope', points: 14, reason: `Food & beverage license (${licenseCategory})` });
+  } else if (licenseCategory === 'Building Permit') {
+    score += 12;
+    breakdown.push({ factor: 'License Scope', points: 12, reason: 'Buildout / construction permit signal' });
+  } else {
+    score += 10;
+    breakdown.push({ factor: 'License Scope', points: 10, reason: `General hospitality filing (${licenseCategory})` });
+  }
+
+  // 2. Filing Freshness (up to 25 pts)
   if (lead.filingTimestamp > 0) {
     const ageDays = Math.max(0, Math.floor((referenceTimeMs - lead.filingTimestamp) / (24 * 60 * 60 * 1000)));
     if (ageDays <= 7) {
-      score += 28;
-      breakdown.push({ factor: 'Filing Recency', points: 28, reason: `Filed within last 7 days (${lead.filingDate})` });
+      score += 25;
+      breakdown.push({ factor: 'Filing Freshness', points: 25, reason: `Recent filing <7d (${lead.filingDate})` });
     } else if (ageDays <= 14) {
-      score += 22;
-      breakdown.push({ factor: 'Filing Recency', points: 22, reason: `Filed within last 14 days (${lead.filingDate})` });
+      score += 20;
+      breakdown.push({ factor: 'Filing Freshness', points: 20, reason: `Recent filing <14d (${lead.filingDate})` });
     } else if (ageDays <= 30) {
-      score += 15;
-      breakdown.push({ factor: 'Filing Recency', points: 15, reason: `Filed within last 30 days (${lead.filingDate})` });
+      score += 14;
+      breakdown.push({ factor: 'Filing Freshness', points: 14, reason: `Filed within 30d (${lead.filingDate})` });
     } else if (ageDays <= 60) {
-      score += 9;
-      breakdown.push({ factor: 'Filing Recency', points: 9, reason: `Filed within last 60 days (${lead.filingDate})` });
+      score += 8;
+      breakdown.push({ factor: 'Filing Freshness', points: 8, reason: `Filed within 60d (${lead.filingDate})` });
     } else {
       score += 4;
-      breakdown.push({ factor: 'Filing Recency', points: 4, reason: `Older filing (${lead.filingDate})` });
+      breakdown.push({ factor: 'Filing Freshness', points: 4, reason: `Older filing >60d (${lead.filingDate})` });
     }
   } else {
-    breakdown.push({ factor: 'Filing Recency', points: 0, reason: 'Filing date missing' });
+    breakdown.push({ factor: 'Filing Freshness', points: 0, reason: 'Filing date missing' });
   }
 
-  // 2. Commercial value of license class (up to 26 pts)
-  if (['Full Liquor', 'Restaurant (30+ Seats)', 'Bar / Assembly'].includes(licenseCategory)) {
-    score += 26;
-    breakdown.push({ factor: 'License Scope', points: 26, reason: `High-spend category (${licenseCategory})` });
-  } else if (['Beer & Wine', 'Sidewalk Cafe'].includes(licenseCategory)) {
-    score += 19;
-    breakdown.push({ factor: 'License Scope', points: 19, reason: `Mid-high beverage/hospitality category (${licenseCategory})` });
-  } else if (licenseCategory === 'Food & Beverage') {
-    score += 15;
-    breakdown.push({ factor: 'License Scope', points: 15, reason: `Food & beverage hospitality category (${licenseCategory})` });
-  } else if (licenseCategory === 'Building Permit') {
-    score += 13;
-    breakdown.push({ factor: 'License Scope', points: 13, reason: 'Early buildout/construction signal' });
-  } else {
-    score += 10;
-    breakdown.push({ factor: 'License Scope', points: 10, reason: `General alcohol/hospitality filing (${licenseCategory})` });
-  }
-
-  // 3. Pre-opening timing leverage (up to 16 pts)
-  if (lead.status === 'new') {
-    score += 16;
-    breakdown.push({ factor: 'Pre-Opening Window', points: 16, reason: 'Pending application — early vendor selection window' });
-  } else if (lead.status === 'in_buildout') {
-    score += 14;
-    breakdown.push({ factor: 'Pre-Opening Window', points: 14, reason: 'Buildout stage — equipment, POS & setup window' });
-  } else if (lead.status === 'approved') {
-    score += 10;
-    breakdown.push({ factor: 'Pre-Opening Window', points: 10, reason: 'License issued — near-term opening / launch supply window' });
-  } else {
-    score += 4;
-    breakdown.push({ factor: 'Pre-Opening Window', points: 4, reason: 'Unverified administrative stage' });
-  }
-
-  // 4. Multi-filing corroboration (up to 12 pts)
-  if ((lead.sourceCount || 1) >= 2) {
-    score += 12;
-    breakdown.push({ factor: 'Multi-Record Corroboration', points: 12, reason: `${lead.sourceCount} linked administrative filings` });
-  } else {
-    score += 4;
-    breakdown.push({ factor: 'Single-Record Signal', points: 4, reason: '1 administrative record linked' });
-  }
-
-  // 5. Contactability & Data Quality (up to 18 pts)
+  // 3. Decision Maker & Contactability (up to 20 pts)
   let contactPts = 0;
   const contactReasons = [];
   if (lead.ownerName) {
-    contactPts += 8;
-    contactReasons.push('named owner/contact');
+    contactPts += 11;
+    contactReasons.push('decision maker listed');
+  } else if (lead.legalName) {
+    contactPts += 3;
+    contactReasons.push('registered LLC/entity');
   }
   if (lead.address && lead.address !== 'Address pending' && /\d/.test(lead.address)) {
-    contactPts += 5;
+    contactPts += 4;
     contactReasons.push('exact street number');
   } else if (lead.address && lead.address !== 'Address pending') {
     contactPts += 2;
@@ -243,22 +245,51 @@ export function computeLeadScore(lead, licenseCategory, referenceTimeMs = Date.n
     contactPts += 2;
     contactReasons.push('ZIP code');
   }
+  contactPts = Math.min(20, contactPts);
   score += contactPts;
   breakdown.push({
-    factor: 'Data Completeness',
+    factor: 'Decision Maker & Data',
     points: contactPts,
-    reason: contactReasons.length > 0 ? `Includes ${contactReasons.join(', ')}` : 'Limited contact metadata',
+    reason: contactReasons.length > 0 ? `Includes ${contactReasons.join(', ')}` : 'Pending contact enrichment',
   });
 
+  // 4. Commercial Timing Window (up to 15 pts)
+  if (lead.status === 'new') {
+    score += 15;
+    breakdown.push({ factor: 'Commercial Window', points: 15, reason: 'Pending application — early vendor selection' });
+  } else if (lead.status === 'in_buildout') {
+    score += 14;
+    breakdown.push({ factor: 'Commercial Window', points: 14, reason: 'Buildout stage — POS & equipment window' });
+  } else if (lead.status === 'approved') {
+    score += 11;
+    breakdown.push({ factor: 'Commercial Window', points: 11, reason: 'License issued — near-term launch contracts' });
+  } else {
+    score += 4;
+    breakdown.push({ factor: 'Commercial Window', points: 4, reason: 'Unverified administrative stage' });
+  }
+
+  // 5. Multi-Record Corroboration (up to 15 pts)
+  const hasFilingCode = (lead.sourceRecords || []).some((r) => Boolean(r.filingCode || r.licenseNumber));
+  if ((lead.sourceCount || 1) >= 2) {
+    score += 15;
+    breakdown.push({ factor: 'Signal Corroboration', points: 15, reason: `${lead.sourceCount} linked administrative filings` });
+  } else if (hasFilingCode) {
+    score += 8;
+    breakdown.push({ factor: 'Signal Corroboration', points: 8, reason: '1 verified agency filing with license code' });
+  } else {
+    score += 4;
+    breakdown.push({ factor: 'Signal Corroboration', points: 4, reason: '1 minimal administrative record' });
+  }
+
   score = Math.max(0, Math.min(100, score));
-  const tier = score >= 75 ? 'Hot' : score >= 55 ? 'Warm' : 'Monitor';
+  const tier = classifyScoreTier(score);
 
   return {
     score,
     tier,
     isInferred: true,
     breakdown,
-    evidence: breakdown.map((b) => `${b.factor} (+${b.points}): ${b.reason}`),
+    evidence: breakdown.map((b) => `+${b.points} ${b.factor}: ${b.reason}`),
   };
 }
 
@@ -337,7 +368,7 @@ export function enrichLeadIntelligence(lead, referenceTimeMs = Date.now()) {
   const sourceConfidence = lead.sourceRecords?.find((r) => r.sourceConfidenceHint != null)?.sourceConfidenceHint
     ?? (lead.status === 'approved' ? 0.85 : lead.status === 'new' ? 0.6 : 0.45);
 
-  return {
+  const enrichedBase = {
     ...lead,
     // Convenience top-level accessors for sorting/filtering/CSV (explicitly mirrored in `inferences`)
     venueTypeLabel: licenseInfo.venueSegment,
@@ -351,6 +382,13 @@ export function enrichLeadIntelligence(lead, referenceTimeMs = Date.now()) {
     scoreTier: leadScore.tier,
     signalStage: openingIntel.signalStage.value,
     geo,
+  };
+
+  const enrichment = buildLeadEnrichment(enrichedBase, licenseInfo, referenceTimeMs);
+
+  return {
+    ...enrichedBase,
+    enrichment,
 
     // Strict Governance Block: EVERY inferred attribute clearly flagged with evidence
     inferences: {

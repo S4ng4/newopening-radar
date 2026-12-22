@@ -282,6 +282,22 @@ export function updateLeadCrm(statuses, leadId, patch = {}, storageOverride, ten
     ? String(patch.note || '').trim()
     : (current.note || '');
 
+  const nextContactName = Object.prototype.hasOwnProperty.call(patch, 'contactName')
+    ? String(patch.contactName || '').trim()
+    : (current.contactName || '');
+
+  const nextContactRole = Object.prototype.hasOwnProperty.call(patch, 'contactRole')
+    ? String(patch.contactRole || '').trim()
+    : (current.contactRole || '');
+
+  const nextContactPhone = Object.prototype.hasOwnProperty.call(patch, 'contactPhone')
+    ? String(patch.contactPhone || '').trim()
+    : (current.contactPhone || '');
+
+  const nextContactEmail = Object.prototype.hasOwnProperty.call(patch, 'contactEmail')
+    ? String(patch.contactEmail || '').trim()
+    : (current.contactEmail || '');
+
   if (Object.prototype.hasOwnProperty.call(patch, 'assignee') && nextAssignee !== (current.assignee || '')) {
     nextLog.unshift({
       timestamp: nowIso,
@@ -298,7 +314,28 @@ export function updateLeadCrm(statuses, leadId, patch = {}, storageOverride, ten
     });
   }
 
-  if (!nextStage && !nextAssignee && !nextFollowUp && !nextNote) {
+  if (
+    (Object.prototype.hasOwnProperty.call(patch, 'contactName') && nextContactName !== (current.contactName || '')) ||
+    (Object.prototype.hasOwnProperty.call(patch, 'contactEmail') && nextContactEmail !== (current.contactEmail || '')) ||
+    (Object.prototype.hasOwnProperty.call(patch, 'contactPhone') && nextContactPhone !== (current.contactPhone || ''))
+  ) {
+    nextLog.unshift({
+      timestamp: nowIso,
+      action: 'enrichment_update',
+      detail: 'Decision maker contact enriched',
+    });
+  }
+
+  if (
+    !nextStage &&
+    !nextAssignee &&
+    !nextFollowUp &&
+    !nextNote &&
+    !nextContactName &&
+    !nextContactRole &&
+    !nextContactPhone &&
+    !nextContactEmail
+  ) {
     delete updated[leadId];
   } else {
     updated[leadId] = {
@@ -306,6 +343,10 @@ export function updateLeadCrm(statuses, leadId, patch = {}, storageOverride, ten
       assignee: nextAssignee,
       followUpDate: nextFollowUp,
       note: nextNote,
+      contactName: nextContactName,
+      contactRole: nextContactRole,
+      contactPhone: nextContactPhone,
+      contactEmail: nextContactEmail,
       activityLog: nextLog.slice(0, 25),
       updatedAt: nowIso,
     };

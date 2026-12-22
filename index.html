@@ -81,6 +81,10 @@
             Lock Pro
           </button>
 
+          <button type="button" id="btn-open-sla" class="btn btn-secondary btn-sm" title="View Qualified Lead Spec Sheet, Freshness, Exclusivity & Replacement SLA">
+            Lead Standards &amp; SLA
+          </button>
+
           <button type="button" id="btn-theme-toggle" class="icon-btn" title="Switch light / dark theme" aria-label="Switch to light theme">
             <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
@@ -123,7 +127,7 @@
 
         <article class="kpi-card kpi-card-signal">
           <div class="kpi-header">
-            <span class="kpi-label">High-Priority Signals (≥75)</span>
+            <span class="kpi-label">High-Priority Signals (80–100)</span>
             <span class="kpi-icon kpi-icon-rose" aria-hidden="true">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
             </span>
@@ -176,7 +180,7 @@
       <aside id="free-tier-banner" class="tier-banner" hidden>
         <div class="tier-banner-copy">
           <strong>Free Preview Mode active:</strong>
-          showing the latest 15 leads with CSV export capped at 15 rows. Unlock Pro Demo for full deduplicated history, all filters, and unlimited CSV export.
+          showing the latest 15 leads with CRM export capped at 15 rows. Unlock Pro Demo for full deduplicated history, all filters, and unlimited HubSpot / Salesforce / JSON export.
         </div>
         <button type="button" id="btn-unlock-pro" class="btn btn-pro btn-sm">Unlock Pro Demo</button>
       </aside>
@@ -193,7 +197,7 @@
             <input
               id="filter-search"
               type="search"
-              placeholder="Search venue, legal entity, owner, street, assignee..."
+              placeholder="Search venue, legal entity, owner, street, vertical..."
               autocomplete="off"
               spellcheck="false"
             />
@@ -214,12 +218,13 @@
           </div>
 
           <div class="select-field select-field-sm">
-            <label for="filter-score" class="sr-only">Lead Score Tier</label>
+            <label for="filter-score" class="sr-only">Commercial Lead Score Tier</label>
             <select id="filter-score">
               <option value="all">Score: All</option>
-              <option value="Hot">Hot (75–100)</option>
-              <option value="Warm">Warm (55–74)</option>
-              <option value="Monitor">Monitor (&lt;55)</option>
+              <option value="High-Priority">High-Priority (80–100)</option>
+              <option value="Potential">Potential (60–79)</option>
+              <option value="Qualify">Qualify (40–59)</option>
+              <option value="Low Priority">Low Priority (&lt;40)</option>
             </select>
           </div>
 
@@ -241,14 +246,21 @@
           </button>
         </div>
 
-        <div class="filter-primary-action">
+        <div class="filter-primary-action export-group">
+          <label for="export-preset-select" class="sr-only">CRM export format preset</label>
+          <select id="export-preset-select" class="export-preset-select" title="Select CRM export format">
+            <option value="hubspot">HubSpot CSV</option>
+            <option value="salesforce">Salesforce CSV</option>
+            <option value="standard">Full Governance CSV</option>
+            <option value="json">CRM-Ready JSON</option>
+          </select>
           <button type="button" id="btn-export-csv" class="btn btn-primary btn-sm" disabled>
             <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" x2="12" y1="15" y2="3" />
             </svg>
-            <span id="export-btn-label">Export Leads to CSV</span>
+            <span id="export-btn-label">Export Leads</span>
           </button>
         </div>
       </section>
@@ -263,6 +275,11 @@
         </div>
 
         <div class="toolbar-right-group">
+          <button type="button" id="btn-toggle-dedupe" class="dedupe-pill is-active" aria-pressed="true" title="Automatically deduplicate entities by Normalized Address + Entity Name across views and exports">
+            <span class="dedupe-dot" aria-hidden="true"></span>
+            <span id="dedupe-pill-label">Auto-Dedupe ON</span>
+          </button>
+
           <span id="active-territory-chip" class="territory-active-chip" hidden>
             <span id="active-territory-label">Territory active</span>
             <button type="button" id="btn-clear-territory-chip" class="territory-chip-clear" aria-label="Clear territory filter">×</button>
@@ -310,8 +327,8 @@
               <div class="map-legend-items">
                 <span class="legend-item"><span class="legend-swatch swatch-exact"></span>Exact Parcel (Observed)</span>
                 <span class="legend-item"><span class="legend-swatch swatch-inferred"></span>ZIP/City Centroid (Inferred)</span>
-                <span class="legend-item"><span class="legend-swatch swatch-hot"></span>Hot (≥75)</span>
-                <span class="legend-item"><span class="legend-swatch swatch-warm"></span>Warm (55–74)</span>
+                <span class="legend-item"><span class="legend-swatch swatch-hot"></span>High-Priority (≥80)</span>
+                <span class="legend-item"><span class="legend-swatch swatch-warm"></span>Potential (60–79)</span>
               </div>
               <span id="map-geo-summary" class="map-geo-summary">—</span>
             </div>
@@ -444,8 +461,63 @@
       <div class="drawer-body">
         <!-- Governance Banner inside Drawer -->
         <div class="drawer-governance-note">
-          <strong>Filing Signal Only:</strong> Administrative records do not confirm an active opening. All inferred attributes are explicitly marked <code>Inferred</code> with source evidence.
+          <strong>Filing Signal Only:</strong> Administrative records do not confirm an active opening. Every enriched or inferred attribute is labeled (<code>Verified</code>, <code>Estimated</code>, or <code>Pending Enrichment</code>) and traceable to its source record.
         </div>
+
+        <!-- Actionable Lead Enrichment (Commercial Sales Intelligence) -->
+        <section class="drawer-section enrichment-section" aria-label="Actionable Lead Enrichment">
+          <div class="drawer-section-header">
+            <h2 class="drawer-section-title">Actionable Lead Enrichment</h2>
+            <span id="drawer-confidence-badge" class="confidence-badge confidence-early">Administrative Filing</span>
+          </div>
+
+          <div id="drawer-freshness-strip" class="freshness-strip"></div>
+          <div id="drawer-commercial-window" class="commercial-window-card"></div>
+
+          <!-- Operational Hospitality Data -->
+          <div id="drawer-operational-grid" class="operational-grid"></div>
+
+          <!-- Decision Maker Block + Inline Workspace Enrichment -->
+          <div class="dm-card">
+            <div class="dm-card-header">
+              <span class="dm-card-title">Decision Maker &amp; Contact</span>
+              <span id="drawer-dm-overall-badge" class="enrich-badge enrich-pending">Pending Enrichment</span>
+            </div>
+            <div id="drawer-dm-summary" class="dm-summary-grid"></div>
+            <div class="dm-links-row">
+              <a id="drawer-link-linkedin" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                Find Owner on LinkedIn ↗
+              </a>
+              <a id="drawer-dm-link-maps" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                Verify Storefront on Maps ↗
+              </a>
+            </div>
+            <details class="dm-edit-details">
+              <summary class="dm-edit-summary">+ Add / Verify Decision Maker Contact (syncs to HubSpot &amp; Salesforce exports)</summary>
+              <div class="dm-edit-grid">
+                <div>
+                  <label for="drawer-contact-name" class="field-label">Contact Name / Principal</label>
+                  <input id="drawer-contact-name" type="text" class="drawer-input" placeholder="e.g. Marco Rossi" />
+                </div>
+                <div>
+                  <label for="drawer-contact-role" class="field-label">Role / Title</label>
+                  <input id="drawer-contact-role" type="text" class="drawer-input" placeholder="e.g. Owner / Managing Partner" />
+                </div>
+                <div>
+                  <label for="drawer-contact-phone" class="field-label">Phone</label>
+                  <input id="drawer-contact-phone" type="tel" class="drawer-input" placeholder="(215) 555-0194" />
+                </div>
+                <div>
+                  <label for="drawer-contact-email" class="field-label">Verified Email</label>
+                  <input id="drawer-contact-email" type="email" class="drawer-input" placeholder="owner@venue.com" />
+                </div>
+              </div>
+              <div class="dm-edit-actions">
+                <button type="button" id="btn-save-dm" class="btn btn-primary btn-sm">Save Verified Contact</button>
+              </div>
+            </details>
+          </div>
+        </section>
 
         <!-- Multi-Tenant CRM Pipeline -->
         <section class="drawer-section">
@@ -622,8 +694,9 @@
             <label for="territory-min-score" class="field-label">Min Lead Score</label>
             <select id="territory-min-score" class="drawer-input">
               <option value="0">Any score</option>
-              <option value="55">Warm+ (≥55)</option>
-              <option value="75">Hot only (≥75)</option>
+              <option value="40">Qualify+ (≥40)</option>
+              <option value="60">Potential+ (≥60)</option>
+              <option value="80">High-Priority only (≥80)</option>
             </select>
           </div>
           <div>
@@ -639,6 +712,80 @@
         <button type="submit" class="btn btn-primary">Save Territory Alert</button>
       </footer>
     </form>
+  </dialog>
+
+  <!-- Lead Standards, Spec Sheet & SLA Modal -->
+  <dialog id="sla-dialog" closedby="any" aria-labelledby="sla-dialog-title">
+    <div class="sla-modal-shell">
+      <header class="auth-modal-header">
+        <div>
+          <span class="governance-pill">Commercial Spec Sheet</span>
+          <h1 id="sla-dialog-title" class="auth-modal-title" style="margin-top:6px">Lead Standards &amp; SLA</h1>
+          <p class="auth-modal-subtitle">Clear B2B guarantees on lead qualification, freshness, exclusivity, and replacement credits.</p>
+        </div>
+        <button type="button" id="btn-close-sla" class="icon-btn" aria-label="Close Lead Standards and SLA dialog">✕</button>
+      </header>
+      <div class="sla-modal-body">
+        <div class="sla-grid">
+          <article class="sla-card">
+            <h2 class="sla-card-title">1. Qualified Lead Definition</h2>
+            <p class="sla-card-text">Every commercial lead delivered on Pilot &amp; Paid plans meets strict traceability standards:</p>
+            <ul class="sla-list">
+              <li>Traceable public filing ID from a verified agency (e.g., Philadelphia L&amp;I, TX TABC, NY SLA, CA ABC, FL DBPR).</li>
+              <li>Normalized entity name, street/metro location, and automated address + entity deduplication.</li>
+              <li>Deterministic 0–100 score (<strong>80–100 High-Priority</strong>, <strong>60–79 Potential</strong>, <strong>40–59 Qualify</strong>, <strong>&lt;40 Low Priority</strong>).</li>
+              <li>Explicit confidence tag: <code>Administrative Filing</code>, <code>Verified Buildout</code>, or <code>Confirmed Pre-Opening</code> — zero fabricated opening claims.</li>
+            </ul>
+          </article>
+
+          <article class="sla-card">
+            <h2 class="sla-card-title">2. Data Freshness &amp; Cadence</h2>
+            <p class="sla-card-text">Speed to first call determines POS, beverage, and equipment win rates:</p>
+            <ul class="sla-list">
+              <li><strong>Live Session Ingestion:</strong> On-demand polling of public agency APIs plus scheduled automated refresh pipelines.</li>
+              <li><strong>Freshness Telemetry:</strong> Every lead displays exact <code>Filed X days ago</code> and <code>Ingested Y hours ago</code> counters.</li>
+              <li><strong>Target Latency:</strong> &lt;24h for municipal L&amp;I feeds (Philadelphia) and &lt;72h across multi-state alcohol registries.</li>
+            </ul>
+          </article>
+
+          <article class="sla-card">
+            <h2 class="sla-card-title">3. Geographic &amp; Category Exclusivity</h2>
+            <p class="sla-card-text">Available on dedicated B2B Pilot &amp; Territory agreements:</p>
+            <ul class="sla-list">
+              <li><strong>1 Buyer per Vertical per Metro:</strong> Lock exclusive territory delivery for your category (e.g., 1 POS dealer, 1 coffee roaster, or 1 linen supplier per metro).</li>
+              <li><strong>Zero Channel Overlap:</strong> Exclusive leads are never resold to competing vendors in the same vertical while your territory lock is active.</li>
+              <li><em>Note:</em> Public demo mode displays open-access records; exclusivity is provisioned per commercial pilot contract.</li>
+            </ul>
+          </article>
+
+          <article class="sla-card">
+            <h2 class="sla-card-title">4. Replacement &amp; Credit SLA</h2>
+            <p class="sla-card-text">100% 1-for-1 lead replacement credit within <strong>14 calendar days</strong> of delivery for any of the following:</p>
+            <ul class="sla-list">
+              <li><strong>Duplicate Entities:</strong> A venue previously delivered under a different filing or LLC alias missed by auto-dedupe.</li>
+              <li><strong>Withdrawn / Cancelled Filings:</strong> Administrative applications officially denied, voided, or withdrawn prior to outreach.</li>
+              <li><strong>Non-Hospitality False Positives:</strong> Records incorrectly classified by municipal codes (e.g., schools, daycares, non-commercial offices).</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="sla-score-legend">
+          <strong class="sla-legend-title">Standardized 0–100 Commercial Scoring Scale</strong>
+          <div class="sla-tier-row">
+            <span class="score-pill score-high">80–100</span> <strong>High-Priority</strong> — Ready for immediate outreach
+            <span class="sla-sep">·</span>
+            <span class="score-pill score-potential">60–79</span> <strong>Potential</strong> — Monitor / enrich
+            <span class="sla-sep">·</span>
+            <span class="score-pill score-qualify">40–59</span> <strong>Qualify</strong> — Incomplete signal
+            <span class="sla-sep">·</span>
+            <span class="score-pill score-low">&lt;40</span> <strong>Low Priority</strong>
+          </div>
+        </div>
+      </div>
+      <footer class="auth-modal-footer">
+        <button type="button" id="btn-dismiss-sla" class="btn btn-primary btn-sm">Got it</button>
+      </footer>
+    </div>
   </dialog>
 
   <!-- Pro Demo Password Dialog -->

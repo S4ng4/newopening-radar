@@ -19,6 +19,23 @@ function resolveStage(crmEntry) {
   return STAGE_ALIASES[raw] || raw;
 }
 
+const SCORE_TIER_ALIASES = {
+  hot: 'High-Priority',
+  'high-priority': 'High-Priority',
+  warm: 'Potential',
+  potential: 'Potential',
+  qualify: 'Qualify',
+  monitor: 'Qualify',
+  'low priority': 'Low Priority',
+  'low-priority': 'Low Priority',
+};
+
+function normalizeScoreTierFilter(raw) {
+  if (!raw || raw === 'all') return null;
+  const key = String(raw).trim().toLowerCase();
+  return SCORE_TIER_ALIASES[key] || String(raw);
+}
+
 /**
  * Filter normalized/enriched lead records by combinable criteria.
  */
@@ -29,7 +46,7 @@ export function filterRecords(records, criteria = {}, leadCrmMap = {}) {
   const metro = criteria.metro && criteria.metro !== 'all' ? String(criteria.metro).toLowerCase() : null;
   const licenseType = criteria.licenseType && criteria.licenseType !== 'all' ? String(criteria.licenseType) : null;
   const status = criteria.status && criteria.status !== 'all' ? String(criteria.status).toLowerCase() : null;
-  const scoreTier = criteria.scoreTier && criteria.scoreTier !== 'all' ? String(criteria.scoreTier) : null;
+  const scoreTier = normalizeScoreTierFilter(criteria.scoreTier);
   const bounds = criteria.bounds && typeof criteria.bounds === 'object' ? criteria.bounds : null;
   const rawCrmFilter = criteria.crmTag && criteria.crmTag !== 'all' ? String(criteria.crmTag).toLowerCase() : null;
   const crmFilter = rawCrmFilter ? (STAGE_ALIASES[rawCrmFilter] || rawCrmFilter) : null;
@@ -68,6 +85,12 @@ export function filterRecords(records, criteria = {}, leadCrmMap = {}) {
         rec.licenseCode,
         rec.venueTypeLabel,
         rec.source,
+        rec.scoreTier,
+        rec.enrichment?.signalConfidence?.label,
+        rec.enrichment?.commercialWindow?.label,
+        crm?.contactName,
+        crm?.contactEmail,
+        crm?.contactPhone,
         crm?.assignee,
         crm?.note,
       ]

@@ -40,12 +40,20 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function scoreToneKey(scoreTier, score) {
+  const n = Number(score);
+  if (scoreTier === 'High-Priority' || scoreTier === 'Hot' || n >= 80) return 'hot';
+  if (scoreTier === 'Potential' || scoreTier === 'Warm' || n >= 60) return 'warm';
+  return 'monitor';
+}
+
 function buildLeadPopupHtml(lead) {
-  const tier = (lead.scoreTier || 'Monitor').toLowerCase();
+  const tier = scoreToneKey(lead.scoreTier, lead.leadScore);
   const precisionText = lead.geo?.isInferred
     ? `${lead.geo.precisionLabel}`
     : 'Exact Parcel (Observed)';
   const precisionCls = lead.geo?.isInferred ? 'map-pop-inferred' : 'map-pop-exact';
+  const confidenceLabel = lead.enrichment?.signalConfidence?.label || 'Administrative Filing';
 
   return `
     <div class="map-popup">
@@ -57,9 +65,10 @@ function buildLeadPopupHtml(lead) {
       <div class="map-popup-tags">
         <span class="map-popup-chip">${escapeHtml(lead.licenseType)}</span>
         <span class="map-popup-chip ${precisionCls}">${escapeHtml(precisionText)}</span>
+        <span class="map-popup-chip">${escapeHtml(confidenceLabel)}</span>
       </div>
       <div class="map-popup-footer">
-        <span class="map-popup-date">Filed: ${escapeHtml(lead.filingDate || 'N/A')}</span>
+        <span class="map-popup-date">${escapeHtml(lead.enrichment?.freshness?.filedLabel || `Filed: ${lead.filingDate || 'N/A'}`)}</span>
         <button type="button" class="map-popup-btn" data-map-open-lead="${escapeHtml(lead.id)}">Open Lead &amp; CRM →</button>
       </div>
     </div>
@@ -232,7 +241,7 @@ export function createMapController({ container, onSelectLead, onViewportChange 
     for (const item of items) {
       if (item.isCluster) {
         const sizeCls = item.count >= 25 ? 'cluster-lg' : item.count >= 8 ? 'cluster-md' : 'cluster-sm';
-        const toneCls = item.hotCount > 0 ? 'cluster-hot' : item.avgScore >= 55 ? 'cluster-warm' : 'cluster-monitor';
+        const toneCls = item.hotCount > 0 ? 'cluster-hot' : item.avgScore >= 60 ? 'cluster-warm' : 'cluster-monitor';
         const sizePx = item.count >= 25 ? 42 : item.count >= 8 ? 36 : 30;
 
         const icon = L.divIcon({
@@ -244,7 +253,7 @@ export function createMapController({ container, onSelectLead, onViewportChange 
 
         const marker = L.marker([item.lat, item.lng], { icon });
         marker.bindTooltip(
-          `<strong>${item.count} leads</strong> · ${item.hotCount} Hot · Avg ${item.avgScore}/100${item.exactCount > 0 ? `<br/>${item.exactCount} exact parcel` : ''}`,
+          `<strong>${item.count} leads</strong> · ${item.hotCount} High-Priority · Avg ${item.avgScore}/100${item.exactCount > 0 ? `<br/>${item.exactCount} exact parcel` : ''}`,
           { direction: 'top' }
         );
         marker.on('click', () => {
@@ -260,7 +269,7 @@ export function createMapController({ container, onSelectLead, onViewportChange 
         marker.addTo(markersLayer);
       } else {
         const lead = item.leads[0];
-        const tierCls = (lead.scoreTier || 'Monitor').toLowerCase();
+        const tierCls = scoreToneKey(lead.scoreTier, lead.leadScore);
         const geoCls = lead.geo?.isInferred ? 'pin-inferred' : 'pin-exact';
         const selCls = lead.id === activeLeadId ? 'pin-selected' : '';
 

@@ -200,8 +200,8 @@ test('Opening Intelligence & Lead Scoring explicitly tag inferences and never cl
   assert.ok(enriched.inferences.licenseCategory.evidence.length > 0);
   assert.equal(enriched.inferences.openingWindow.isInferred, true);
   assert.equal(enriched.inferences.leadScore.isInferred, true);
-  assert.ok(enriched.leadScore >= 75 && enriched.leadScore <= 100);
-  assert.equal(enriched.scoreTier, 'Hot');
+  assert.ok(enriched.leadScore >= 80 && enriched.leadScore <= 100);
+  assert.equal(enriched.scoreTier, 'High-Priority');
   assert.ok(!/confirmed opening/i.test(enriched.signalStage));
   assert.ok(!/confirmed opening/i.test(enriched.estimatedOpening));
   assert.ok(enriched.inferences.commercialInsights.length >= 2);
@@ -449,8 +449,8 @@ test('Spatial clustering, neighborhood heat, bounding-box filtering, and territo
       zip: '19103',
       metro: 'philadelphia',
       licenseType: 'Bar / Assembly',
-      leadScore: 78,
-      scoreTier: 'Hot',
+      leadScore: 82,
+      scoreTier: 'High-Priority',
       geo: { lat: 39.952, lng: -75.171, precision: 'exact', isInferred: false },
     },
     {
@@ -462,7 +462,7 @@ test('Spatial clustering, neighborhood heat, bounding-box filtering, and territo
       metro: 'new-york',
       licenseType: 'Full Liquor',
       leadScore: 64,
-      scoreTier: 'Warm',
+      scoreTier: 'Potential',
       geo: { lat: 40.7255, lng: -73.9983, precision: 'zip_centroid', isInferred: true },
     },
   ];
@@ -494,7 +494,7 @@ test('Spatial clustering, neighborhood heat, bounding-box filtering, and territo
   // Territory alert evaluation honors bounds, minScore, and licenseType
   const alerts = evaluateTerritoryAlerts(sampleLeads, [
     { id: 't1', name: 'Center City All', bounds: centerCityBounds, minScore: 0, licenseType: 'all' },
-    { id: 't2', name: 'Center City Bars', bounds: centerCityBounds, minScore: 75, licenseType: 'Bar / Assembly' },
+    { id: 't2', name: 'Center City Bars', bounds: centerCityBounds, minScore: 80, licenseType: 'Bar / Assembly' },
   ]);
   assert.equal(alerts[0].matchCount, 2);
   assert.equal(alerts[0].hotCount, 2);
@@ -508,7 +508,7 @@ test('Multi-tenant saved territory alerts persist per workspace, remain isolated
 
   // Save alert in Default Team
   const saved = saveTerritoryAlert(
-    { name: 'Center City Philly', bounds, minScore: 75, licenseType: 'all' },
+    { name: 'Center City Philly', bounds, minScore: 80, licenseType: 'all' },
     mockStorage,
     DEFAULT_TENANT_ID
   );
@@ -522,7 +522,7 @@ test('Multi-tenant saved territory alerts persist per workspace, remain isolated
 
   // Save a separate territory in NYC workspace, export & import into fresh storage
   saveTerritoryAlert(
-    { name: 'Lower Manhattan', bounds: { north: 40.75, south: 40.70, east: -73.97, west: -74.02 }, minScore: 55 },
+    { name: 'Lower Manhattan', bounds: { north: 40.75, south: 40.70, east: -73.97, west: -74.02 }, minScore: 60 },
     mockStorage,
     nycWs.id
   );
@@ -621,5 +621,169 @@ test('Standalone concept-test landing.html contains zero links to index.html and
   for (const fieldId of ['req-city', 'req-category', 'req-role', 'req-team-size', 'req-current-method', 'req-source', 'req-company', 'req-email']) {
     assert.match(html, new RegExp(`id="${fieldId}"`), `landing.html should include ${fieldId}`);
   }
+});
+
+test('Actionable Lead Enrichment provides signal confidence, freshness, decision maker badges, operational data, and timing window', async () => {
+  const { buildDecisionMakerBlock, SIGNAL_CONFIDENCE_LEVELS, ENRICHMENT_BADGES } = await import('../src/enrichment.js');
+  const ts = { collectedAt: '2026-12-21T18:00:00.000Z', lastVerifiedAt: '2026-12-21T18:00:00.000Z' };
+
+  const buildoutRecords = buildPourWireSourceRecords(
+    {
+      business_name: 'Fishtown Roast & Bar',
+      legal_name: 'FISHTOWN ROAST LLC',
+      venue_type: 'bar',
+      street: '1420 Frankford Ave, Philadelphia, 19125',
+      city: 'Philadelphia',
+      zip: '19125',
+      status: 'in_buildout',
+      first_filed: '2026-12-18',
+      filings: [{ source: 'City Permits', type: 'building_permit', date: '2026-12-18', license_type: 'MB' }],
+    },
+    { metro: 'philadelphia', metro_name: 'Philadelphia', state: 'PA' },
+    ts
+  );
+
+  const { leads } = resolveEntities(buildoutRecords);
+  const enriched = enrichLeadIntelligence(leads[0], Date.parse('2026-12-21T20:00:00.000Z'));
+
+  assert.equal(enriched.enrichment.signalConfidence.label, SIGNAL_CONFIDENCE_LEVELS.VERIFIED_BUILDOUT);
+  assert.equal(enriched.enrichment.freshness.filedDaysAgo, 3);
+  assert.equal(enriched.enrichment.freshness.filedLabel, 'Filed 3 days ago');
+  assert.equal(enriched.enrichment.freshness.ingestedLabel, 'Ingested 2 hours ago');
+  assert.equal(enriched.enrichment.decisionMaker.phoneStatus, ENRICHMENT_BADGES.PENDING);
+  assert.equal(enriched.enrichment.decisionMaker.emailStatus, ENRICHMENT_BADGES.PENDING);
+  assert.ok(enriched.enrichment.decisionMaker.linkedinUrl.startsWith('https://www.linkedin.com/search/results/people/'));
+  assert.ok(enriched.enrichment.commercialWindow.label.includes('Ideal for:'));
+  assert.equal(enriched.enrichment.operationalData.liquorLicenseStatus, 'Pending');
+
+  // Rep CRM override upgrades decision maker badges to Verified
+  const mergedDm = buildDecisionMakerBlock(enriched, {
+    contactName: 'Marco Rossi',
+    contactRole: 'Managing Partner',
+    contactEmail: 'marco@fishtownroast.com',
+    contactPhone: '215-555-0194',
+  });
+  assert.equal(mergedDm.overallStatus, ENRICHMENT_BADGES.VERIFIED);
+  assert.equal(mergedDm.emailStatus, ENRICHMENT_BADGES.VERIFIED);
+  assert.equal(mergedDm.phoneStatus, ENRICHMENT_BADGES.VERIFIED);
+});
+
+test('Standardized 0-100 scoring tiers classify High-Priority, Potential, Qualify, and Low Priority cleanly', async () => {
+  const { classifyScoreTier } = await import('../src/intelligence.js');
+  assert.equal(classifyScoreTier(92), 'High-Priority');
+  assert.equal(classifyScoreTier(80), 'High-Priority');
+  assert.equal(classifyScoreTier(79), 'Potential');
+  assert.equal(classifyScoreTier(60), 'Potential');
+  assert.equal(classifyScoreTier(59), 'Qualify');
+  assert.equal(classifyScoreTier(40), 'Qualify');
+  assert.equal(classifyScoreTier(39), 'Low Priority');
+  assert.equal(classifyScoreTier(0), 'Low Priority');
+
+  const rows = [
+    { id: 'a', scoreTier: 'High-Priority', leadScore: 88, metro: 'philadelphia', licenseType: 'Full Liquor', status: 'new' },
+    { id: 'b', scoreTier: 'Potential', leadScore: 68, metro: 'philadelphia', licenseType: 'Beer & Wine', status: 'new' },
+    { id: 'c', scoreTier: 'Qualify', leadScore: 48, metro: 'philadelphia', licenseType: 'Food & Beverage', status: 'approved' },
+    { id: 'd', scoreTier: 'Low Priority', leadScore: 25, metro: 'philadelphia', licenseType: 'Alcohol License', status: 'unknown' },
+  ];
+  assert.equal(filterRecords(rows, { scoreTier: 'High-Priority' }).length, 1);
+  assert.equal(filterRecords(rows, { scoreTier: 'Hot' }).length, 1); // backward-compatible alias
+  assert.equal(filterRecords(rows, { scoreTier: 'Potential' }).length, 1);
+  assert.equal(filterRecords(rows, { scoreTier: 'Qualify' }).length, 1);
+  assert.equal(filterRecords(rows, { scoreTier: 'Low Priority' }).length, 1);
+});
+
+test('CRM-ready HubSpot/Salesforce/JSON exports deduplicate normalized address+entity and index.html includes Lead Standards & SLA modal', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { EXPORT_PRESETS } = await import('../src/csv.js');
+  const { deduplicateLeads } = await import('../src/entities.js');
+
+  const dupRows = [
+    {
+      id: 'phl-a',
+      businessName: 'South Street Tavern LLC',
+      address: '627 South Street',
+      city: 'Philadelphia',
+      state: 'PA',
+      zip: '19147',
+      source: 'City of Philadelphia L&I',
+      filingDate: '2026-12-19',
+      leadScore: 86,
+      scoreTier: 'High-Priority',
+      sourceCount: 2,
+      enrichment: {
+        signalConfidence: { label: 'Administrative Filing' },
+        commercialWindow: { label: 'Ideal for: POS, Kitchen Equipment, Beverage Distributors' },
+      },
+    },
+    {
+      id: 'phl-b',
+      businessName: 'SOUTH STREET TAVERN, INC.',
+      address: '627 South St Suite 2',
+      city: 'Philadelphia',
+      state: 'PA',
+      zip: '19147',
+      source: 'PourWire',
+      filingDate: '2026-12-18',
+      leadScore: 72,
+      scoreTier: 'Potential',
+      sourceCount: 1,
+    },
+  ];
+
+  const deduped = deduplicateLeads(dupRows);
+  assert.equal(deduped.leads.length, 1);
+  assert.equal(deduped.removedCount, 1);
+  assert.equal(deduped.leads[0].id, 'phl-a');
+
+  const crmMap = {
+    'phl-a': {
+      contactName: 'Elena Vance',
+      contactEmail: 'elena@southsttavern.com',
+      contactPhone: '(215) 555-0144',
+      note: 'Interested in toast POS quote',
+    },
+  };
+
+  const hubspot = exportToCSV(dupRows, crmMap, {
+    preset: EXPORT_PRESETS.HUBSPOT,
+    deduplicate: true,
+    triggerDownload: false,
+    date: new Date('2026-12-21T00:00:00Z'),
+  });
+  assert.equal(hubspot.filename, 'new-openings-hubspot-2026-12-21.csv');
+  assert.equal(hubspot.rowCount, 1);
+  assert.equal(hubspot.duplicatesRemoved, 1);
+  assert.ok(
+    hubspot.content.includes(
+      'Company Name,Street Address,City,State,Zip,Contact Name,Email,Phone,Lead Source,Filing Date,Opening Stage,Lead Score,Notes'
+    )
+  );
+  assert.ok(hubspot.content.includes('elena@southsttavern.com'));
+
+  const salesforce = exportToCSV(dupRows, crmMap, {
+    preset: EXPORT_PRESETS.SALESFORCE,
+    deduplicate: true,
+    triggerDownload: false,
+    date: new Date('2026-12-21T00:00:00Z'),
+  });
+  assert.equal(salesforce.filename, 'new-openings-salesforce-2026-12-21.csv');
+  assert.ok(salesforce.content.includes('Company,Street,City,State,PostalCode,LastName,Title,Email,Phone,LeadSource,Filing_Date__c,Opening_Stage__c,Lead_Score__c,Rating,Description'));
+
+  const jsonExport = exportToCSV(dupRows, crmMap, {
+    preset: EXPORT_PRESETS.JSON,
+    deduplicate: true,
+    triggerDownload: false,
+    date: new Date('2026-12-21T00:00:00Z'),
+  });
+  const parsed = JSON.parse(jsonExport.content);
+  assert.equal(parsed.totalLeads, 1);
+  assert.equal(parsed.leads[0].crmFields.Email, 'elena@southsttavern.com');
+
+  const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(indexHtml, /id="btn-open-sla"/);
+  assert.match(indexHtml, /id="sla-dialog"/);
+  assert.match(indexHtml, /Lead Standards &amp; SLA/);
+  assert.match(indexHtml, /id="export-preset-select"/);
+  assert.match(indexHtml, /id="btn-toggle-dedupe"/);
 });
 
