@@ -1251,8 +1251,11 @@ async function loadData(forceRefresh = false) {
     state.metrosLoaded = result.metrosLoaded;
 
     if (result.mode === 'live') {
+      const hasPhilly = result.records.some((r) => r.metro === 'Philadelphia');
       el.sourceBadge.className = 'source-pill is-live';
-      el.sourceText.textContent = `Live US (${result.metrosLoaded} metros · +Philly)`;
+      el.sourceText.textContent = hasPhilly
+        ? `Live US (${result.metrosLoaded} metros · +Philly)`
+        : `Live US (${result.metrosLoaded} metros)`;
     } else {
       el.sourceBadge.className = 'source-pill is-snapshot';
       el.sourceText.textContent = `Offline snapshot (${result.metrosLoaded} metros)`;
